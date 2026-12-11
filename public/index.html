@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Magazzino Infermentum – Materiali</title>
+<meta name="claude:search" content="App di gestione magazzino materiali (sacchetti, etichette, cartoncini, scatole) per i prodotti finiti. Calcola da programma di produzione quanto durano le scorte, quando ordinare in base ai tempi di consegna e registra DDT e ordini. Interfaccia scura in stile liquid glass per PC, tablet e smartphone.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#07102a"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b1a;--fg:#eaf0ff;--mut:#9fb0d6;--cy:#5ee7ff;--vi:#a78bfa;--mg:#ff6bd6;--red:#ff5d73;--amb:#ffb454;--grn:#4ade9a;--blu:#5ea8ff;
+--glass:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));--line:rgba(255,255,255,.18);--r:22px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;min-height:100%}
+body{overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:float 22s ease-in-out infinite}
+.bg i:nth-child(1){width:48vmax;height:48vmax;background:#2b6cff;left:-12vmax;top:-14vmax}
+.bg i:nth-child(2){width:42vmax;height:42vmax;background:#9b4dff;right:-14vmax;top:12vmax;animation-delay:-7s}
+.bg i:nth-child(3){width:38vmax;height:38vmax;background:#00d4c8;left:18vmax;bottom:-20vmax;animation-delay:-14s;opacity:.4}
+@keyframes float{50%{transform:translate(4vmax,-3vmax) scale(1.12)}}
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.06),0 14px 44px rgba(0,0,0,.38);border-radius:var(--r)}
+#app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:calc(14px + var(--sat)) 16px calc(96px + var(--sab))}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 16px;position:sticky;top:calc(8px + var(--sat));z-index:20;margin-bottom:18px}
+.brand{font-family:'Space Grotesk';font-weight:700;font-size:18px;letter-spacing:.02em;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand b{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--cy),var(--vi));display:grid;place-items:center;color:#06101f;font-size:15px}
+nav.tabs{display:flex;gap:6px;margin-left:auto}
+nav.tabs a,nav.bot a{color:var(--mut);text-decoration:none;padding:9px 14px;border-radius:14px;font-weight:600;font-size:14px;transition:.25s;display:flex;align-items:center;gap:6px}
+nav.tabs a:hover{color:var(--fg);background:rgba(255,255,255,.08)}
+nav a.on{color:#06101f!important;background:linear-gradient(135deg,var(--cy),#9fe9ff);box-shadow:0 6px 22px rgba(94,231,255,.35)}
+nav.bot{display:none}
+.gear{border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--fg);width:38px;height:38px;border-radius:12px;cursor:pointer;font-size:16px}
+h1,h2,h3{font-family:'Space Grotesk';margin:0}
+h2{font-size:22px;margin:6px 0 4px}.sub{color:var(--mut);margin:0 0 16px;font-size:14px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:16px 18px;cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.kpi:hover{transform:translateY(-3px)}.kpi.sel{outline:2px solid var(--c)}
+.kpi:before{content:"";position:absolute;inset:auto -20% -60% -20%;height:90%;background:radial-gradient(circle,var(--c),transparent 65%);opacity:.28}
+.kpi .n{font-family:'Space Grotesk';font-size:38px;font-weight:700;color:var(--c);line-height:1}
+.kpi .l{color:var(--mut);font-size:13px;margin-top:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--fg);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.2s}
+.chip.on{background:var(--fg);color:#07102a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.card{padding:16px;cursor:pointer;transition:transform .25s,box-shadow .25s;animation:in .5s both}
+.card:hover{transform:translateY(-4px) scale(1.01)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card h3{font-size:16px;line-height:1.25}.card small{color:var(--mut);font-size:12px}
+.pill{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:#06101f;background:var(--c)}
+.st-late{--c:var(--red)}.st-soon{--c:var(--amb)}.st-plan{--c:var(--blu)}.st-ok{--c:var(--grn)}.st-verify{--c:var(--vi)}.st-idle{--c:#8aa0c8}
+.meter{height:8px;border-radius:6px;background:rgba(255,255,255,.12);margin:14px 0 12px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),#fff9);border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.g4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
+.g4 div{font-size:12px;color:var(--mut)}.g4 b{display:block;font-size:17px;color:var(--fg);font-family:'Space Grotesk';font-variant-numeric:tabular-nums}
+.sug{margin-top:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13px}
+.sug b{color:var(--c);font-size:15px}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px;position:sticky;top:0}
+tr+tr td{border-top:1px solid rgba(255,255,255,.08)}
+.scroll{overflow:auto;max-height:70vh;border-radius:var(--r)}
+td.sk{position:sticky;left:0;background:rgba(10,16,40,.86);backdrop-filter:blur(10px);z-index:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);flex:1;min-width:110px}
+input,select{background:rgba(255,255,255,.09);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;min-width:0;width:100%}
+input:focus,select:focus{outline:2px solid var(--cy);outline-offset:1px}
+select option{color:#111}
+.btn{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;color:#06101f;background:linear-gradient(135deg,var(--cy),#9fe9ff);box-shadow:0 8px 24px rgba(94,231,255,.3);transition:.2s}
+.btn:hover{transform:translateY(-2px)}.btn.alt{background:rgba(255,255,255,.12);color:var(--fg);box-shadow:none;border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:11px}.btn.red{background:var(--red);color:#fff;box-shadow:none}
+.panel{padding:18px;margin-bottom:14px}
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(3,6,18,.6);backdrop-filter:blur(6px)}
+.modal.open{display:flex}
+.sheet{width:min(760px,96vw);max-height:92vh;overflow:auto;padding:20px;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.97)}}
+.sheet h2{font-size:24px}.x{float:right;background:rgba(255,255,255,.1);border:1px solid var(--line);color:var(--fg);width:36px;height:36px;border-radius:12px;font-size:18px;cursor:pointer}
+.sec{margin-top:18px}.sec h4{margin:0 0 8px;font-family:'Space Grotesk';font-size:15px;color:var(--cy)}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%) translateY(30px);opacity:0;z-index:99;padding:12px 18px;transition:.35s}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.warn{color:var(--amb)}.mut{color:var(--mut)}
+svg text{fill:var(--mut);font-size:10px}
+@media(max-width:780px){
+ nav.tabs{display:none}header.top{padding:10px 14px}
+ nav.bot{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sab));z-index:30;padding:6px;justify-content:space-around;gap:2px}
+ nav.bot a{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 4px;flex:1;text-align:center;align-items:center}
+ nav.bot a span{font-size:18px}
+ .modal{align-items:flex-end}.sheet{width:100%;max-height:94vh;border-radius:26px 26px 0 0}
+ #app{padding-left:12px;padding-right:12px}.kpi .n{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div id="app">
+ <header class="top glass"><div class="brand"><b>M</b>Magazzino</div>
+  <nav class="tabs" id="tabs"></nav><button class="gear" id="scan" title="Scansiona codice">📷</button><button class="gear" id="gear" title="Impostazioni">⚙</button></header>
+ <main id="view"><div class="empty">Caricamento…</div></main>
+</div>
+<nav class="bot glass" id="bot"></nav>
+<div class="modal" id="modal"><div class="sheet glass" id="sheet"></div></div>
+<div class="toast glass" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const monday=d=>{const x=sod(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const dayDiff=(a,b)=>Math.round((sod(b)-sod(a))/864e5);
+const fD=d=>d?d.toLocaleDateString('it-IT',{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'2-digit'}:{})}):'—';
+const fN=n=>Math.round(Number(n)||0).toLocaleString('it-IT');
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const CATS=['Etichetta','Etichetta multilingua','Cartoncino','Cartolina','Sacchetto','Scatola','Bancale','Stampo/pirottino','Laccetto','Extra'];
+const VL={ita:'Italia',mul:'Multilingua',etm:'Etichetta multilingua'};
+const unitOf=m=>(m&&m.unit)||'pz';
+const fQ=(m,n)=>unitOf(m)==='kg'?n.toLocaleString('it-IT',{maximumFractionDigits:1})+' kg':unitOf(m)==='m'?(Math.abs(n)>=1000?(n/1000).toLocaleString('it-IT',{maximumFractionDigits:2})+' km':fN(n)+' m'):fN(n);
+const uSel=(m,id)=>unitOf(m)==='m'?`<select id="${id}" style="width:72px"><option value="1">m</option><option value="1000">km</option></select>`:'';
+const uf=id=>{const e=$('#'+id);return e?Number(e.value)||1:1};
+const S={materials:{},products:{},orders:{},moves:{},plan:{},prod:{},config:{marginPct:20}};
+let db=null,view='cruscotto',filter='all',catFilter='all',loaded={},cq='';
+const TABS=[['cruscotto','Cruscotto','◎'],['materiali','Materiali','▦'],['magazzino','Magazzino','▣'],['ordini','Ordini','⇪'],['produzione','Produzione','✓'],['programma','Programma','▤'],['distinte','Distinte','⚙︎']];
+
+function docsOf(s){const a=Array.isArray(s)?s:(s&&s.docs)||[];return a.map(d=>{const data=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return {...data,_id:d.id??data.id}})}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+async function put(path,data,merge=true){try{const d=db.doc(path);if(merge)await d.update(data);else await d.set(data);return true}catch(e){try{await db.doc(path).set(data);return true}catch(e2){toast('Salvataggio non riuscito: serve il permesso di modifica');return false}}}
+async function del(path){try{await db.doc(path).delete()}catch(e){toast('Eliminazione non riuscita')}}
+
+/* ---------- calcolo ---------- */
+let PER={},LASTW=null,ACT={};
+function prep(){
+  PER={};for(const p of Object.values(S.products))for(const l of(p.lines||[]))(PER[l.sku]=PER[l.sku]||[]).push({code:p.code,per:Number(l.per)||0,vs:l.vs||null});
+  const ws=new Set();for(const p of Object.values(S.plan))for(const w of Object.keys(p.weeks||{}))ws.add(w);
+  LASTW=[...ws].sort().pop()||null;
+  ACT={};for(const r of Object.values(S.prod)){if(!r.date)continue;const w=ymd(monday(parseD(r.date)));(ACT[r.code]=ACT[r.code]||{});ACT[r.code][w]=(ACT[r.code][w]||0)+(Number(r.qty)||0)}
+}
+function pw(code,w){const v=S.plan[code]&&S.plan[code].weeks&&S.plan[code].weeks[w];const z={ita:0,mul:0,etm:0,u:false};if(v==null)return z;if(typeof v==='object'){z.ita=Number(v.ita??v.it)||0;z.mul=Number(v.mul??v.est)||0;z.etm=Number(v.etm)||0;return z}z.ita=Number(v)||0;z.u=true;return z}
+function pwr(code,w){const q=pw(code,w);const a=(ACT[code]&&ACT[code][w])||0;const t=q.ita+q.mul+q.etm;if(a>0&&t>0){const f=Math.max(0,t-a)/t;q.ita*=f;q.mul*=f;q.etm*=f}return q}
+const isVar=p=>!!(p&&p.variants&&p.variants.length);
+const openOrders=sku=>Object.values(S.orders).filter(o=>o.sku===sku&&o.status==='ordinato');
+function calc(sku,extra=[]){
+  const m=S.materials[sku];const today=sod(new Date());const marg=1+(Number(S.config.marginPct)||0)/100;
+  const stock=Number(m.stock)||0;const uses=PER[sku]||[];
+  const w0s=monday(m.stockDate?parseD(m.stockDate):today),w0t=monday(today);const w0=w0s>w0t?w0s:w0t;
+  const last=LASTW?parseD(LASTW):w0;const weeks=[];
+  for(let d=new Date(w0);d<=last;d=addDays(d,7))weeks.push(ymd(d));
+  const need=weeks.map(w=>sum(uses.map(u=>{const q=pwr(u.code,w);return (u.vs?sum(u.vs.map(k=>q[k]||0)):q.ita+q.mul+q.etm)*u.per}))*marg);
+  const orders=openOrders(sku).map(o=>({qty:Number(o.qty)||0,eta:o.eta})).concat(extra);
+  const arr={};for(const o of orders){let k=ymd(monday(parseD(o.eta)));if(k<weeks[0])k=weeks[0];arr[k]=(arr[k]||0)+o.qty}
+  let avail=stock,runout=null;const series=[[weeks[0],stock]];
+  weeks.forEach((w,i)=>{avail+=arr[w]||0;const n=need[i];if(runout==null&&n>0&&avail-n<0)runout=addDays(parseD(w),Math.max(0,Math.floor(7*avail/n)));avail-=n;series.push([ymd(addDays(parseD(w),7)),avail])});
+  const totalNeed=sum(need),incoming=sum(orders.map(o=>o.qty));
+  const suggested=totalNeed>0?Math.max(0,Math.ceil(totalNeed-stock-incoming)):Math.max(0,Math.ceil((Number(m.minStock)||0)-stock-incoming));
+  const lead=Number(m.lead)||0;const orderBy=runout?addDays(runout,-lead*7):null;
+  let st='ok',label='Coperto';
+  if(m.stockUnknown){st='verify';label='Inserisci giacenza'}
+  else if(totalNeed<=0){const mn=Number(m.minStock)||0;if(mn>0){if(stock<=mn){st='soon';label='Sotto scorta minima'}}else{st='idle';label='Nessun consumo'}}
+  else if(runout){const dd=dayDiff(today,orderBy);if(dd<0){st='late';label='Ordina subito'}else if(dd<=14){st='soon';label='Ordina a breve'}else{st='plan';label='Da pianificare'}}
+  const cover=Math.max(0,Math.min(1,totalNeed>0?(stock+incoming)/totalNeed:1));
+  return {m,sku,stock,incoming,totalNeed,suggested,runout,orderBy,lead,st,label,cover,series,end:last?addDays(last,6):null,daysToOrder:orderBy?dayDiff(today,orderBy):null};
+}
+const ORDER={late:0,soon:1,plan:2,verify:3,ok:4,idle:5};
+function allCalc(){return Object.keys(S.materials).map(k=>calc(k)).sort((a,b)=>ORDER[a.st]-ORDER[b.st]||((a.orderBy||0)-(b.orderBy||0))||a.m.name.localeCompare(b.m.name))}
+
+/* ---------- viste ---------- */
+function nav(){const h=TABS.map(([k,l,i])=>`<a href="#${k}" class="${view===k?'on':''}"><span>${i}</span>${l}</a>`).join('');$('#tabs').innerHTML=h;$('#bot').innerHTML=h}
+
+const stemW=w=>w.length>4?w.slice(0,-1):w;
+function srch(c){const pr=(PER[c.sku]||[]).map(u=>{const p=S.products[u.code];return p?p.name+' '+u.code+' '+(p.family||''):''}).join(' ');return (c.m.name+' '+c.sku+' '+(c.m.cat||'')+' '+(c.m.supplier||'')+' '+pr).toLowerCase()}
+function qmatch(txt,q){const ws=q.toLowerCase().split(/\s+/).filter(Boolean).map(stemW);return ws.every(w=>txt.includes(w))}
+function applyCq(){document.querySelectorAll('.grid .card[data-s]').forEach(r=>r.style.display=qmatch(r.dataset.s,cq)?'':'none')}
+function card(c,i){
+  const w=c.runout?(c.daysToOrder<0?`ordinare entro il <b>${fD(c.orderBy)}</b> (in ritardo)`:`ordinare entro il <b>${fD(c.orderBy)}</b>`):(c.totalNeed>0?`coperto fino al <b>${fD(c.end)}</b>`:(c.m.minStock>0?`scorta minima <b>${fQ(c.m,Number(c.m.minStock))}</b>`:'nessun consumo nel programma'));
+  return `<article class="card glass st-${c.st}" data-s="${esc(srch(c))}" data-sku="${esc(c.sku)}" style="animation-delay:${Math.min(i,14)*40}ms">
+  <div class="top"><div><h3>${esc(c.m.name)}</h3><small>${esc(c.sku)} · ${esc(c.m.cat||'')}</small></div><span class="pill">${c.label}</span></div>
+  <div class="meter"><i data-w="${Math.round(c.cover*100)}"></i></div>
+  <div class="g4"><div>In casa<b>${c.m.stockUnknown?'—':fQ(c.m,c.stock)}</b></div><div>In arrivo<b>${fQ(c.m,c.incoming)}</b></div>
+  <div>Finisce il<b>${c.runout?fD(c.runout):'—'}</b></div><div>Serve (+${S.config.marginPct}%)<b>${fQ(c.m,c.totalNeed)}</b></div></div>
+  <div class="sug">${c.runout?`Ordina <b>${fQ(c.m,c.suggested)}</b> · ${w}`:w}</div></article>`}
+function vCruscotto(){
+  const cs=allCalc();const cnt=k=>cs.filter(c=>c.st===k).length;
+  const K=[['late','Ordina subito','--red'],['soon','Entro 14 giorni','--amb'],['plan','Da pianificare','--blu'],['ok','Coperti','--grn'],['verify','Giacenza da inserire','--vi']];
+  const cats=['all',...new Set(cs.map(c=>c.m.cat).filter(Boolean))];
+  let list=cs.filter(c=>filter==='all'||c.st===filter).filter(c=>catFilter==='all'||c.m.cat===catFilter).filter(c=>!cq||qmatch(srch(c),cq));
+  return `<h2>Cosa ordinare e quando</h2><p class="sub">Calcolato dal programma di produzione fino al ${fD(LASTW?addDays(parseD(LASTW),6):null)}, con margine ${S.config.marginPct}% e tempi di consegna di ogni materiale.</p>
+  <div class="kpis">${K.map(([k,l,c])=>`<div class="kpi glass ${filter===k?'sel':''}" style="--c:var(${c})" data-f="${k}"><div class="n">${cnt(k)}</div><div class="l">${l}</div></div>`).join('')}</div>
+  <div class="row"><label>Cerca<input id="cq" type="search" placeholder="es. etichetta bauletti, sacco 35, Endsac…" autocomplete="off" value="${esc(cq)}"></label></div>
+  <div class="chips">${cats.map(c=>`<button class="chip ${catFilter===c?'on':''}" data-cat="${esc(c)}">${c==='all'?'Tutti i tipi':esc(c)}</button>`).join('')}${filter!=='all'?'<button class="chip" data-f="all">✕ Togli filtro stato</button>':''}</div>
+  <div class="grid">${list.map(card).join('')||'<div class="empty glass">Nessun materiale in questa vista</div>'}</div>`}
+function vMateriali(){
+  const cs=allCalc().sort((a,b)=>a.sku.localeCompare(b.sku));
+  return `<h2>Materiali</h2><p class="sub">Ogni materiale ha un codice SKU. Compila qui giacenza, tempi di consegna e fornitore (si salva da sola). Tocca codice o nome per aprire la scheda, registrare un DDT o fare un ordine.</p>
+  <div class="row"><label>Cerca<input id="q" placeholder="SKU o nome" autocomplete="off"></label><button class="btn" id="newmat">+ Nuovo materiale</button></div>
+  <div class="glass scroll"><table id="mt"><thead><tr><th>SKU</th><th>Materiale</th><th>Giacenza oggi</th><th>Consegna (sett.)</th><th>Fornitore</th><th>Finisce</th><th>Stato</th></tr></thead><tbody>
+  ${cs.map(c=>`<tr class="st-${c.st}"><td data-sku="${esc(c.sku)}" style="cursor:pointer">${esc(c.sku)}</td><td data-sku="${esc(c.sku)}" style="cursor:pointer">${esc(c.m.name)}</td><td><input type="number" min="0" step="any" style="width:96px" data-qs="${esc(c.sku)}" value="${c.m.stockUnknown?'':c.stock}" placeholder="${esc(unitOf(c.m))}"></td><td><input type="number" min="0" style="width:60px" data-ql="${esc(c.sku)}" value="${c.lead}"></td><td><input style="width:110px" data-qf="${esc(c.sku)}" value="${esc(c.m.supplier||'')}"></td><td>${c.runout?fD(c.runout):'—'}</td><td><span class="pill">${c.label}</span></td></tr>`).join('')}</tbody></table></div>`}
+
+let mgF='all';
+function vMagazzino(){
+  const all=allCalc().sort((a,b)=>(a.m.cat||'').localeCompare(b.m.cat||'')||a.sku.localeCompare(b.sku));
+  const solo=c=>!(PER[c.sku]&&PER[c.sku].length);
+  const cs=all.filter(c=>mgF==='all'||(mgF==='solo'&&solo(c))||(mgF==='unk'&&c.m.stockUnknown));
+  const cats=[...new Set(cs.map(c=>c.m.cat||'Altro'))];
+  const chip=(k,l)=>`<button class="chip ${mgF===k?'on':''}" data-mg="${k}">${l}</button>`;
+  const old=d=>d&&dayDiff(parseD(d),new Date())>14;
+  return `<h2>Magazzino</h2><p class="sub">Tutti gli articoli di magazzino in un unico elenco, anche quelli che non entrano nelle distinte (scatole per spedizioni, regge, nastri…): per questi la giacenza e la scorta minima le aggiorni a mano. Le date in giallo indicano una giacenza non aggiornata da oltre 14 giorni.</p>
+  <div class="row"><label>Cerca<input id="q" placeholder="SKU o nome" autocomplete="off"></label><button class="btn" id="newmat">+ Nuovo articolo</button></div>
+  <div class="chips">${chip('all','Tutti')}${chip('solo','Solo magazzino (senza distinta)')}${chip('unk','Giacenza da inserire')}</div>
+  ${cats.map(cat=>`<h3 style="margin:18px 0 8px;color:var(--cy)">${esc(cat)}</h3><div class="glass scroll mgz"><table><thead><tr><th>SKU</th><th>Articolo</th><th>Giacenza</th><th>Scorta minima</th><th>Consegna (sett.)</th><th>Fornitore</th><th>Aggiornata</th><th>Stato</th></tr></thead><tbody>
+  ${cs.filter(c=>(c.m.cat||'Altro')===cat).map(c=>`<tr class="st-${c.st}"><td data-sku="${esc(c.sku)}" style="cursor:pointer">${esc(c.sku)}</td><td data-sku="${esc(c.sku)}" style="cursor:pointer">${esc(c.m.name)}${solo(c)?' <span class="mut">· solo magazzino</span>':''}</td><td><input type="number" min="0" step="any" style="width:96px" data-qs="${esc(c.sku)}" value="${c.m.stockUnknown?'':c.stock}" placeholder="${esc(unitOf(c.m))}"></td><td><input type="number" min="0" step="any" style="width:84px" data-qm="${esc(c.sku)}" value="${c.m.minStock||''}" placeholder="—"></td><td><input type="number" min="0" style="width:60px" data-ql="${esc(c.sku)}" value="${c.lead}"></td><td><input style="width:110px" data-qf="${esc(c.sku)}" value="${esc(c.m.supplier||'')}"></td><td${old(c.m.stockDate)&&!c.m.stockUnknown?' style="color:var(--amb)"':''}>${c.m.stockDate&&!c.m.stockUnknown?fD(parseD(c.m.stockDate)):'—'}</td><td><span class="pill">${c.label}</span></td></tr>`).join('')}</tbody></table></div>`).join('')}`}
+function vOrdini(){
+  const os=Object.values(S.orders).sort((a,b)=>(a.status===b.status?0:a.status==='ordinato'?-1:1)||String(a.eta).localeCompare(String(b.eta)));
+  const opt=Object.values(S.materials).sort((a,b)=>a.sku.localeCompare(b.sku)).map(m=>`<option value="${esc(m.sku)}">${esc(m.sku)} – ${esc(m.name)}</option>`).join('');
+  return `<h2>Ordini</h2><p class="sub">Materiali già ordinati e in arrivo. Quando arriva la merce, premi "Arrivato" e inserisci il DDT: la giacenza si aggiorna da sola.</p>
+  <div class="panel glass"><h4 style="margin:0 0 6px;color:var(--cy)">Nuovo ordine</h4><div class="row"><label>Materiale<select id="o_sku">${opt}</select></label><label>Quantità<input id="o_qty" type="number" inputmode="numeric" min="1"></label><label>Arrivo previsto<input id="o_eta" type="date"></label><label>Rif. ordine / fornitore<input id="o_ref"></label><button class="btn" id="o_add">Aggiungi</button></div><div class="mut" id="o_hint" style="font-size:13px"></div></div>
+  <div class="glass panel">${os.length?os.map(o=>{const m=S.materials[o.sku];const late=o.status==='ordinato'&&dayDiff(new Date(),parseD(o.eta))<0;return `<div class="li"><div><b>${esc(o.sku)}</b> ${esc(m?m.name:'')}<br><span class="mut">${fQ(m,o.qty)}${unitOf(m)==='pz'?' pz':''} · arrivo ${fD(parseD(o.eta))}${o.ref?' · '+esc(o.ref):''}${o.ddt?' · DDT '+esc(o.ddt):''}</span></div><div>${o.status==='ordinato'?`<span class="${late?'warn':'mut'}">${late?'in ritardo':'in arrivo'}</span> <button class="btn sm" data-arr="${esc(o._id)}">Arrivato</button> <button class="btn sm alt" data-delo="${esc(o._id)}">✕</button>`:'<span style="color:var(--grn)">✓ arrivato</span>'}</div></div>`}).join(''):'<div class="empty">Nessun ordine registrato</div>'}</div>`}
+function vProgramma(){
+  const prods=Object.values(S.products).sort((a,b)=>a.code.localeCompare(b.code));
+  const from=addDays(monday(new Date()),-14);const ws=[];if(LASTW)for(let d=from;d<=parseD(LASTW);d=addDays(d,7))ws.push(ymd(d));
+  return `<h2>Programma di produzione</h2><p class="sub">Pezzi da produrre per settimana (lunedì). Carica il file Excel del programma: l'app riconosce i prodotti, legge le colonne MONO (mono porzione) e salta le celle "imp". Il programma serve solo per le <b>previsioni di ordine</b>: lo scarico dei materiali avviene dalla scheda <b>Produzione</b>.</p>
+  <div class="panel glass"><div class="row"><label>File Excel (.xlsx)<input id="pf" type="file" accept=".xlsx,.xls"></label><label>Foglio<select id="psheet"><option>—</option></select></label><label>Applica dal giorno<input id="pfrom" type="date" value="${ymd(new Date())}"></label></div><div id="ppre" class="mut" style="font-size:13px"></div></div>
+  <div class="panel glass"><h4 style="margin:0 0 6px;color:var(--cy)">Aggiungi produzione</h4><div class="row"><label>Prodotto<select id="pa_p">${prods.map(p=>`<option value="${esc(p.code)}">${esc(p.code)} – ${esc(p.name)}</option>`).join('')}</select></label><label>Data<input id="pa_d" type="date" value="${ymd(new Date())}"></label><label>Pezzi<input id="pa_q" type="number" min="1" inputmode="numeric"></label><label>Variante<select id="pa_t"></select></label><button class="btn" id="pa_add">Aggiungi</button></div><div class="mut" style="font-size:13px">Per lievitati e biscotti scegli la variante: Italia, Multilingua (sacco multilingua) o Etichetta multilingua. Decide quali materiali si consumano. Puoi anche correggere i numeri direttamente nella tabella.</div></div>
+  <div class="glass scroll"><table><thead><tr><th>Prodotto</th>${ws.map(w=>`<th>${fD(parseD(w))}</th>`).join('')}</tr></thead><tbody>${prods.map(p=>{const iv=isVar(p);const row=k=>`<tr><td class="sk"><b>${esc(p.code)}</b> ${esc(p.name)}${iv?` <span class="mut">· ${VL[k]}</span>`:''}</td>${ws.map(w=>{const q=pw(p.code,w);const v=q[k];return `<td${q.u&&iv&&k==='ita'&&v?' style="background:rgba(255,190,60,.18)" title="Da specificare: conteggiato come Italia"':''}><input class="pc" type="number" min="0" style="width:68px" data-pc="${esc(p.code)}|${w}|${k}" value="${v||''}"></td>`}).join('')}</tr>`;return (iv?p.variants:['ita']).map(row).join('')}).join('')}</tbody></table></div>`}
+function fillVar(){const s=$('#pa_p'),t=$('#pa_t');if(!s||!t)return;const p=S.products[s.value];t.innerHTML=isVar(p)?'<option value="">scegli…</option>'+p.variants.map(k=>`<option value="${k}">${VL[k]}</option>`).join(''):'<option value="ita">—</option>'}
+
+/* ---------- produzione effettiva (scarico materiali) ---------- */
+let DRAFT=[],PRF={d:'',p:'',t:'',q:''},UNDO=null;
+const consFor=(p,variant,qty)=>(p.lines||[]).filter(l=>!l.vs||!isVar(p)||l.vs.includes(variant)).map(l=>({sku:l.sku,q:qty*(Number(l.per)||0)}));
+const r4=n=>Math.round(n*10000)/10000;
+function fillVarPr(){const s=$('#pr_p'),t=$('#pr_t');if(!s||!t)return;const p=S.products[s.value];
+  t.innerHTML=isVar(p)?'<option value="">scegli…</option>'+p.variants.map(k=>`<option value="${k}">${VL[k]}</option>`).join(''):'<option value="ita">—</option>';
+  if(PRF.t&&[...t.options].some(o=>o.value===PRF.t))t.value=PRF.t}
+function vProduzione(){
+  const prods=Object.values(S.products).sort((a,b)=>(a.family||'').localeCompare(b.family||'')||a.code.localeCompare(b.code));
+  const fams=[...new Set(prods.map(p=>p.family||'Altro'))];
+  const pv=PRF.p&&S.products[PRF.p]?PRF.p:(prods[0]&&prods[0].code);PRF.p=pv;
+  const agg={};for(const e of DRAFT){const p=S.products[e.code];if(!p)continue;for(const c of consFor(p,e.variant,e.qty))agg[c.sku]=(agg[c.sku]||0)+c.q}
+  const rows=Object.keys(agg).sort().map(sku=>{const m=S.materials[sku];const unk=m&&m.stockUnknown;const after=m?(Number(m.stock)||0)-agg[sku]:0;
+    return `<tr><td class="sk">${esc(sku)}</td><td>${esc(m?m.name:'?')}</td><td>−${fQ(m,agg[sku])}</td><td>${unk?'<span class="mut">giacenza da inserire: non scaricato</span>':(after<0?`<b style="color:var(--red)">${fQ(m,after)}</b>`:fQ(m,after))}</td></tr>`}).join('');
+  const recent=Object.entries(S.prod).map(([id,r])=>({id,...r})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
+  return `<h2>Prodotti messi in vendita</h2><p class="sub">Registra qui i prodotti effettivamente prodotti e messi in vendita: l'app scarica dalla giacenza i materiali della distinta (senza margine). Il programma di produzione resta solo per le previsioni di ordine.</p>
+  <div class="panel glass"><div class="row"><label>Data<input id="pr_d" type="date" value="${PRF.d||ymd(new Date())}"></label><label>Prodotto<select id="pr_p">${fams.map(f=>`<optgroup label="${esc(f)}">${prods.filter(p=>(p.family||'Altro')===f).map(p=>`<option value="${esc(p.code)}"${p.code===pv?' selected':''}>${esc(p.code)} – ${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></label><label>Variante<select id="pr_t"></select></label><label>Pezzi<input id="pr_q" type="number" min="1" inputmode="numeric" value="${esc(PRF.q)}"></label><button class="btn" id="pr_add">Aggiungi alla lista</button></div></div>
+  ${DRAFT.length?`<div class="panel glass"><h4 style="margin:0 0 6px;color:var(--cy)">Da registrare</h4>${DRAFT.map((e,i)=>{const p=S.products[e.code];return `<div class="li"><div><b>${esc(e.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[e.variant]}</span>`:''}<br><span class="mut">${fD(parseD(e.date))} · ${fN(e.qty)} pz</span></div><button class="btn sm alt" data-prdel="${i}">✕</button></div>`}).join('')}
+  <div class="glass scroll" style="margin-top:10px"><table><thead><tr><th>SKU</th><th>Materiale</th><th>Scarico</th><th>Giacenza dopo</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pr_go">Registra e scarica i materiali</button><button class="btn alt" id="pr_clr">Svuota lista</button></div></div>`:''}
+  <h3 style="margin:18px 0 8px;color:var(--cy)">Ultime registrazioni</h3>
+  ${recent.length?`<div class="panel glass">${recent.map(r=>{const p=S.products[r.code];return `<div class="li"><div><b>${esc(r.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[r.variant]||''}</span>`:''}<br><span class="mut">${r.date?fD(parseD(r.date)):''} · ${fN(r.qty)} pz</span></div><button class="btn sm alt" data-prundo="${esc(r.id)}">${UNDO===r.id?'Conferma annullamento':'Annulla'}</button></div>`}).join('')}</div>`:'<div class="empty glass">Nessuna produzione registrata.</div>'}`}
+function prAdd(){const code=$('#pr_p').value,d=$('#pr_d').value,q=Math.round(Number($('#pr_q').value)),t=$('#pr_t').value;const p=S.products[code];
+  if(!p||!d||!(q>0)){toast('Scegli prodotto, data e pezzi');return}
+  if(isVar(p)&&!t){toast('Scegli la variante');return}
+  DRAFT.push({code,date:d,qty:q,variant:isVar(p)?t:'ita'});PRF.q='';render()}
+async function prGo(){if(!DRAFT.length)return;const agg={},entries=[],unk=new Set();
+  for(const e of DRAFT){const p=S.products[e.code];if(!p)continue;const lines=[];
+    for(const c of consFor(p,e.variant,e.qty)){const m=S.materials[c.sku];if(!m)continue;if(m.stockUnknown){unk.add(c.sku);continue}
+      lines.push({sku:c.sku,q:r4(c.q)});agg[c.sku]=(agg[c.sku]||0)+c.q}
+    entries.push({...e,lines})}
+  const ref='Produzione '+[...new Set(entries.map(e=>e.code))].join(', ');
+  for(const sku of Object.keys(agg)){const m=S.materials[sku];
+    if(!await put('materials/'+sku,{stock:r4((Number(m.stock)||0)-agg[sku])}))return;
+    await put('moves/'+uid(),{sku,qty:-r4(agg[sku]),type:'Produzione',ref,at:Date.now()},false)}
+  for(const e of entries)await put('prod/'+uid(),{date:e.date,code:e.code,variant:e.variant,qty:e.qty,lines:e.lines,at:Date.now()},false);
+  DRAFT=[];toast(unk.size?`Registrato. Non scaricati (giacenza da inserire): ${[...unk].join(', ')}`:'Registrato: materiali scaricati');render()}
+async function prUndo(id){const r=S.prod[id];if(!r)return;
+  if(UNDO!==id){UNDO=id;render();return}
+  UNDO=null;const agg={};for(const l of(r.lines||[]))agg[l.sku]=(agg[l.sku]||0)+(Number(l.q)||0);
+  for(const sku of Object.keys(agg)){const m=S.materials[sku];if(!m)continue;
+    if(!await put('materials/'+sku,{stock:r4((Number(m.stock)||0)+agg[sku])}))return;
+    await put('moves/'+uid(),{sku,qty:r4(agg[sku]),type:'Annullo produzione',ref:'Produzione '+r.code,at:Date.now()},false)}
+  await del('prod/'+id);toast('Registrazione annullata: materiali riaccreditati')}
+function vDistinte(){
+  const prods=Object.values(S.products).sort((a,b)=>(a.family||'').localeCompare(b.family||'')||a.code.localeCompare(b.code));let fam=null;
+  const mopt=Object.values(S.materials).sort((a,b)=>a.sku.localeCompare(b.sku)).map(m=>`<option value="${esc(m.sku)}">${esc(m.sku)} – ${esc(m.name)}</option>`).join('');
+  return `<h2>Distinte base</h2><p class="sub">Per ogni referenza, quanti pezzi (o metri) di ogni materiale servono per 1 prodotto (es. scatola T = 0,125, cioè 1 ogni 8; laccetto = 0,15 m). Le caselle <b>Ita · Multi · Etich.</b> indicano in quali varianti si usa il materiale.</p>
+  <div class="row"><button class="btn" id="newmat">+ Nuovo materiale</button></div>
+  ${prods.map(p=>{const h=(p.family&&p.family!==fam)?`<h3 style="margin:18px 0 8px;color:var(--cy)">${esc(p.family)}</h3>`:'';fam=p.family||fam;const iv=isVar(p);
+  return h+`<div class="panel glass"><h3 style="margin-bottom:8px">${esc(p.code)} · ${esc(p.name)}</h3>${(p.lines||[]).map((l,i)=>{const m=S.materials[l.sku];return `<div class="li"><div>${esc(l.sku)} <span class="mut">${esc(m?m.name:'')}</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${iv?p.variants.map(v=>`<label style="display:flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" data-bomv="${esc(p.code)}|${i}|${v}"${(!l.vs||l.vs.includes(v))?' checked':''}>${v==='ita'?'Ita':v==='mul'?'Multi':'Etich.'}</label>`).join(''):''}<input style="width:90px" type="number" step="any" data-bom="${esc(p.code)}|${i}" value="${l.per}"><span class="mut" style="font-size:12px">${esc(unitOf(m))}</span><button class="btn sm alt" data-bomdel="${esc(p.code)}|${i}">✕</button></div></div>`}).join('')}
+  <div class="row"><label>Aggiungi materiale<select data-bomadd="${esc(p.code)}"><option value="">scegli…</option>${mopt}</select></label></div></div>`}).join('')}`}
+function render(){
+  if(!db){$('#view').innerHTML='<div class="empty glass">Accedi a Claude per usare l’app.</div>';return}
+  if(!(loaded.materials&&loaded.products&&loaded.plan)){$('#view').innerHTML='<div class="empty">Caricamento dati…</div>';return}
+  prep();nav();
+  const f={cruscotto:vCruscotto,materiali:vMateriali,magazzino:vMagazzino,ordini:vOrdini,produzione:vProduzione,programma:vProgramma,distinte:vDistinte}[view]||vCruscotto;
+  const keep=document.activeElement&&document.activeElement.id;const sc=window.scrollY;
+  $('#view').innerHTML=f();window.scrollTo(0,sc);
+  requestAnimationFrame(()=>document.querySelectorAll('.meter i').forEach(i=>i.style.width=i.dataset.w+'%'));
+  if(view==='ordini')hintOrder();
+  if(view==='programma')fillVar();
+  if(view==='produzione')fillVarPr();
+  if($('#modal').classList.contains('open')&&openSku&&S.materials[openSku])openSheet(openSku,true);
+}
+
+/* ---------- scheda materiale ---------- */
+let openSku=null;
+function chart(c){
+  const pts=c.series.map(([w,v])=>[parseD(w),v]);if(pts.length<2)return '';
+  const W=640,H=170,P=26;const t0=pts[0][0],t1=pts[pts.length-1][0];
+  const vs=pts.map(p=>p[1]);const lo=Math.min(0,...vs),hi=Math.max(1,...vs);
+  const X=d=>P+(d-t0)/(t1-t0||1)*(W-2*P),Y=v=>H-P-(v-lo)/(hi-lo)*(H-2*P);
+  const path=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+  const area=path+` L${X(t1)} ${Y(Math.max(lo,0))} L${X(t0)} ${Y(Math.max(lo,0))}Z`;
+  const td=sod(new Date());const col=c.st==='late'?'#ff5d73':c.st==='soon'?'#ffb454':'#5ee7ff';
+  const mark=(d,txt,cl)=>d>=t0&&d<=t1?`<line x1="${X(d)}" x2="${X(d)}" y1="${P-6}" y2="${H-P}" stroke="${cl}" stroke-dasharray="3 3"/><text x="${X(d)+4}" y="${P}" >${txt}</text>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento previsto della giacenza"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  <line x1="${P}" x2="${W-P}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.3)"/><path d="${area}" fill="url(#gA)"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+  ${mark(td,'oggi','#fff')}${c.orderBy?mark(c.orderBy,'ordina','#ffb454'):''}${c.runout?mark(c.runout,'finisce','#ff5d73'):''}
+  <text x="${P}" y="${H-6}">${fD(t0)}</text><text x="${W-P}" y="${H-6}" text-anchor="end">${fD(t1)}</text></svg>`}
+function openSheet(sku,refresh,pre){
+  const sh=$('#sheet');
+  if(refresh&&sh.contains(document.activeElement)&&document.activeElement!==sh)return;
+  openSku=sku;const c=calc(sku),m=c.m;
+  const orders=openOrders(sku);const moves=Object.values(S.moves).filter(x=>x.sku===sku).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,8);
+  const eta=ymd(addDays(sod(new Date()),(c.lead||0)*7));
+  sh.className='sheet glass st-'+c.st;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>${esc(m.name)}</h2><div class="mut" style="margin-bottom:10px">${esc(sku)} · ${esc(m.cat||'')}${m.supplier?' · '+esc(m.supplier):''} · consegna ${c.lead} sett. <span class="pill" style="margin-left:6px">${c.label}</span></div>
+  ${chart(c)}
+  <div class="g4" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:6px"><div>In casa (al ${m.stockDate?fD(parseD(m.stockDate)):'—'})<b>${m.stockUnknown?'—':fQ(m,c.stock)}</b></div><div>In arrivo<b>${fQ(m,c.incoming)}</b></div><div>Finisce il<b>${c.runout?fD(c.runout):'—'}</b></div><div>Ordina entro<b>${c.orderBy?fD(c.orderBy):'—'}</b></div><div>Serve fino a fine programma<b>${fQ(m,c.totalNeed)}</b></div><div>Da ordinare ora<b style="color:var(--c)">${fQ(m,c.suggested)}</b></div></div>
+  <div class="sec"><h4>Registra arrivo (DDT)</h4><div class="row"><label>Quantità ricevuta<span style="display:flex;gap:4px"><input id="d_qty" type="number" inputmode="decimal" min="0" step="any" value="${pre&&pre.qty||''}">${uSel(m,'d_u')}</span></label><label>N° DDT<input id="d_ref"></label><label>Ordine collegato<select id="d_ord"><option value="">nessuno</option>${orders.map(o=>`<option value="${esc(o._id)}" ${pre&&pre.order===o._id?'selected':''}>${fQ(m,o.qty)} · ${fD(parseD(o.eta))}</option>`).join('')}</select></label><button class="btn" data-ddt>Carica in magazzino</button></div></div>
+  <div class="sec"><h4>Nuovo ordine</h4><div class="row"><label>Quantità<span style="display:flex;gap:4px"><input id="n_qty" type="number" inputmode="decimal" min="0" step="any" value="${c.suggested||''}">${uSel(m,'n_u')}</span></label><label>Arrivo previsto<input id="n_eta" type="date" value="${eta}"></label><label>Rif. / fornitore<input id="n_ref" value="${esc(m.supplier||'')}"></label><button class="btn" data-ord>Ordina</button></div><div id="n_hint" class="mut" style="font-size:13px"></div></div>
+  <div class="sec"><h4>Ordini in arrivo</h4>${orders.map(o=>`<div class="li"><span>${fQ(m,o.qty)}${unitOf(m)==='pz'?' pz':''} · arrivo ${fD(parseD(o.eta))}${o.ref?' · '+esc(o.ref):''}</span><span><button class="btn sm" data-arr="${esc(o._id)}">Arrivato</button> <button class="btn sm alt" data-delo="${esc(o._id)}">✕</button></span></div>`).join('')||'<div class="mut">Nessun ordine aperto</div>'}</div>
+  <div class="sec"><h4>Scheda e inventario</h4><div class="row"><label>Nome<input id="m_name" value="${esc(m.name)}"></label><label>Tipo<select id="m_cat">${CATS.map(x=>`<option ${x===m.cat?'selected':''}>${x}</option>`).join('')}</select></label><label>Fornitore<input id="m_sup" value="${esc(m.supplier||'')}"></label><label>Consegna (settimane)<input id="m_lead" type="number" min="0" value="${c.lead}"></label><label>Unità<select id="m_unit"><option value="pz"${unitOf(m)==='pz'?' selected':''}>pezzi</option><option value="m"${unitOf(m)==='m'?' selected':''}>metri</option><option value="kg"${unitOf(m)==='kg'?' selected':''}>kg</option></select></label><label>Scorta minima (extra)<input id="m_min" type="number" min="0" step="any" value="${m.minStock||''}"></label></div>
+  <div class="row"><label>Giacenza contata oggi (inventario)<span style="display:flex;gap:4px"><input id="m_stock" type="number" inputmode="decimal" min="0" step="any" value="${m.stockUnknown?'':c.stock}">${uSel(m,'i_u')}</span></label><button class="btn alt" data-adj>Salva inventario</button><button class="btn" data-savem>Salva scheda</button></div></div>
+  <div class="sec"><h4>Ultimi movimenti</h4>${moves.map(x=>`<div class="li"><span>${x.type} ${x.ref?'· '+esc(x.ref):''}</span><span class="${x.qty>=0?'':'warn'}">${x.qty>=0?'+':''}${fN(x.qty)} · ${fD(new Date(x.at))}</span></div>`).join('')||'<div class="mut">Nessun movimento</div>'}</div>`;
+  $('#modal').classList.add('open');nHint();
+}
+function nHint(){const q=$('#n_qty'),e=$('#n_eta'),h=$('#n_hint');if(!q||!openSku)return;const n=(Number(q.value)||0)*uf('n_u');if(!n||!e.value){h.textContent='';return}
+  const c=calc(openSku,[{qty:n,eta:e.value}]);h.innerHTML=c.runout?`Con questo ordine arrivi fino al <b>${fD(c.runout)}</b>.`:`Con questo ordine sei <b style="color:var(--grn)">coperto fino al ${fD(c.end)}</b> (fine programma).`}
+function hintOrder(){const s=$('#o_sku'),h=$('#o_hint');if(!s)return;const m=S.materials[s.value];if(!m)return;const c=calc(s.value);const e=$('#o_eta');if(!e.value)e.value=ymd(addDays(new Date(),(c.lead||0)*7));const q=$('#o_qty');if(!q.value&&c.suggested)q.value=c.suggested;h.textContent=`Consegna tipica ${c.lead} settimane · consigliati ${fN(c.suggested)} pz`}
+const closeSheet=()=>{$('#modal').classList.remove('open');openSku=null};
+
+/* ---------- azioni ---------- */
+async function addOrder(sku,qty,eta,ref){if(!sku||!(qty>0)||!eta){toast('Compila quantità e data');return false}
+  const ok=await put('orders/'+uid(),{sku,qty,eta,ref:ref||'',status:'ordinato',at:Date.now()},false);if(ok)toast('Ordine registrato');return ok}
+async function receive(sku,qty,ref,orderId){const m=S.materials[sku];if(!m||!(qty>0)){toast('Inserisci la quantità ricevuta');return}
+  const ok=await put('materials/'+sku,{stock:(Number(m.stock)||0)+qty,stockUnknown:false});if(!ok)return;
+  await put('moves/'+uid(),{sku,qty,type:'DDT',ref:ref||'',at:Date.now()},false);
+  if(orderId)await put('orders/'+orderId,{status:'arrivato',ddt:ref||'',arrivedAt:Date.now()});
+  toast('Giacenza aggiornata: +'+fQ(m,qty))}
+const CODE={AC:'EI03',PT:'RI01',FMN:'RI02',PC:'RI03',MN:'RI04',DK:'RI05',PS:'RI06','PT S/L':'RI07',PLC:'RI08',PFB:'RI09',INT:'RI09',MUSCO:'BB04M',BANF:'BB07M','MUSCOVADO':'BB04M','PIZZA PALA (CF)':'P01','PIZZA PALA':'P01',BUNS:'P51','PIZZA TEGLIA (CF)':'P02','PIZZA TEGLIA':'P02',CT:'RP01',CC:'RP02',CA:'RP03',CS:'RP04',CAMA:'RP05',CAC:'RP05',TR:'E01','BAU ALBI':'BA01','BAU GIAN':'BA02','BAU AMA':'BA04','BAU ZL':'BA05','BAU SEMP':'BA08',SBRISO:'BB01',FROLLINI:'BB02',COOKIES:'BB03',LIMONELLI:'BB05',GOCCIOLE:'BB06',PISTACCHIO:'BB09','MELA LIMONE':'BB08','MELA, LIMONE':'BB08',ARACHIDI:'BB10'};
+let parsed=null;
+function parseSheetRows(rows){
+  const h=rows[0]||[],k=rows[1]||[];const map={};
+  let last=null;
+  for(let c=2;c<h.length||c<k.length;c++){const kk=String(k[c]||'').trim().toUpperCase(),nn=String(h[c]||'').trim().toUpperCase();let code=null;
+    if(/^(BA|BB|E|RI|RP|EI|P)\d+$/.test(kk))code=kk;else if(CODE[nn])code=CODE[nn];
+    else if(kk==='MONO'||nn==='MONO'){if(last&&/^BB\d+$/.test(last))code=last+'M';else if(last==='BB03M')code='BB04M';else if(last==='BB06M')code='BB07M'}
+    if(code){map[c]=code;last=code}}
+  const out=[];for(let r=2;r<rows.length;r++){const d=rows[r][1];if(!(d instanceof Date)||isNaN(d))continue;
+    for(const c in map){let v=rows[r][c];if(typeof v==='string'&&/^\d+\??$/.test(v.trim()))v=Number(v.trim().replace('?',''));if(typeof v==='number'&&v>0)out.push({date:sod(d),code:map[c],qty:v})}}
+  return out}
+function loadXlsx(){return new Promise((ok,ko)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('xlsx'));document.head.appendChild(s)})}
+let wbk=null;
+async function onFile(f){const pre=$('#ppre');pre.textContent='Leggo il file…';
+  try{await loadXlsx();const buf=await f.arrayBuffer();wbk=XLSX.read(buf,{type:'array',cellDates:true});
+    const sel=$('#psheet');sel.innerHTML=wbk.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');
+    const pref=wbk.SheetNames.find(n=>/6 su 7/i.test(n));if(pref)sel.value=pref;analyze()}catch(e){pre.textContent='Non riesco a leggere il file: controlla che sia un .xlsx.'}}
+function analyze(){const pre=$('#ppre');if(!wbk)return;const ws=wbk.Sheets[$('#psheet').value];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});const from=parseD($('#pfrom').value);
+  const days=parseSheetRows(rows).filter(x=>x.date>=from);const by={};days.forEach(x=>by[x.code]=(by[x.code]||0)+x.qty);
+  parsed=days;const codes=Object.keys(by).sort();
+  pre.innerHTML=codes.length?`Trovati ${codes.length} prodotti dal ${fD(from)}: ${codes.map(c=>`<b>${c}</b> ${fN(by[c])}`).join(' · ')}${codes.filter(c=>isVar(S.products[c])).map(c=>{const p=S.products[c];return `<div class="li"><div><b>${c}</b> ${esc(p.name)} · ${fN(by[c])} pz<br><span class="mut">Quale variante?</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select data-pdest="${c}"><option value="">scegli…</option>${p.variants.map(k=>`<option value="${k}">${VL[k]}</option>`).join('')}<option value="mix">Dividi…</option></select>${p.variants.filter(k=>k!=='ita').map(k=>`<input data-pmix="${c}|${k}" type="number" min="0" max="${by[c]}" placeholder="pz ${VL[k].toLowerCase()}" style="width:130px;display:none">`).join('')}</div></div>`}).join('')}<div style="margin-top:10px"><button class="btn" id="papply">Applica al programma</button></div>`:'Nessuna produzione trovata da quella data in questo foglio.'}
+async function applyPlan(){if(!parsed||!parsed.length)return;const from=monday(parseD($('#pfrom').value));const fk=ymd(from);
+  const tot={};parsed.forEach(x=>tot[x.code]=(tot[x.code]||0)+x.qty);const ans={};
+  for(const c of Object.keys(tot)){const p=S.products[c];if(!isVar(p))continue;const d=(document.querySelector(`[data-pdest="${c}"]`)||{}).value;
+    if(!d){toast('Per '+c+' scegli la variante');return}
+    const sh={ita:0,mul:0,etm:0};
+    if(d==='mix'){let r=0;for(const k of p.variants.filter(k=>k!=='ita')){const q=Number((document.querySelector(`[data-pmix="${c}|${k}"]`)||{}).value)||0;sh[k]=q/tot[c];r+=q}if(r>tot[c]){toast('Per '+c+' le quantità superano il totale');return}sh.ita=1-r/tot[c]}else sh[d]=1;
+    ans[c]=sh}
+  const by={};for(const x of parsed){const w=ymd(monday(x.date));(by[x.code]=by[x.code]||{});const o=(by[x.code][w]=by[x.code][w]||{ita:0,mul:0,etm:0});const sh=ans[x.code]||{ita:1,mul:0,etm:0};const m=Math.round(x.qty*sh.mul),e=Math.round(x.qty*sh.etm);o.mul+=m;o.etm+=e;o.ita+=x.qty-m-e}
+  let n=0;for(const code of Object.keys(by)){if(!S.products[code])continue;const keep={};const old=(S.plan[code]&&S.plan[code].weeks)||{};for(const w in old)if(w<fk)keep[w]=old[w];
+    const ok=await put('plan/'+code,{code,weeks:{...keep,...by[code]}},false);if(ok)n++}
+  toast(n?`Programma aggiornato: ${n} prodotti`:'Nessun prodotto riconosciuto');parsed=null;$('#ppre').textContent=''}
+async function addProd(){const code=$('#pa_p').value,d=$('#pa_d').value,q=Number($('#pa_q').value),t=$('#pa_t').value;const p=S.products[code];
+  if(!p||!d||!(q>0)){toast('Compila prodotto, data e pezzi');return}
+  if(isVar(p)&&!t){toast('Scegli la variante');return}
+  const k=isVar(p)?t:'ita';const w=ymd(monday(parseD(d)));const old=(S.plan[code]&&S.plan[code].weeks)||{};const cur=pw(code,w);
+  const nv={ita:cur.ita,mul:cur.mul,etm:cur.etm};nv[k]+=q;
+  const ok=await put('plan/'+code,{code,weeks:{...old,[w]:nv}},false);if(ok){toast('Produzione aggiunta');$('#pa_q').value=''}}
+async function setCell(code,w,k,val){const old=(S.plan[code]&&S.plan[code].weeks)||{};const cur=pw(code,w);const v=Math.max(0,Number(val)||0);
+  const nv={ita:cur.ita,mul:cur.mul,etm:cur.etm};nv[k]=v;await put('plan/'+code,{code,weeks:{...old,[w]:nv}},false)}
+function newMatForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Nuovo materiale</h2><div class="row"><label>Codice SKU<input id="a_sku" placeholder="es. ET-BB11" autocapitalize="characters"></label><label>Nome<input id="a_name"></label></div><div class="row"><label>Tipo<select id="a_cat">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Fornitore<input id="a_sup"></label><label>Consegna (settimane)<input id="a_lead" type="number" value="6"></label><label>Unità<select id="a_unit"><option value="pz">pezzi</option><option value="m">metri</option><option value="kg">kg</option></select></label><label>Giacenza attuale (in metri o kg se unità m / kg)<input id="a_stock" type="number" step="any" value="0"></label><label>Scorta minima (solo extra)<input id="a_min" type="number" min="0" step="any"></label></div><button class="btn" data-savenew>Crea materiale</button>`;$('#modal').classList.add('open')}
+
+/* ---------- scansione codici (prova) ---------- */
+let SCAN=null;
+function stopScan(){if(SCAN){SCAN.stop=true;try{SCAN.stream&&SCAN.stream.getTracks().forEach(t=>t.stop())}catch(e){}SCAN=null}}
+function scanForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Scansiona codice</h2><p class="sub">Inquadra un QR o un codice a barre con il codice SKU del materiale.</p><video id="sv" playsinline muted style="width:100%;max-height:50vh;border-radius:14px;background:#000"></video><div id="sm" class="mut" style="margin:8px 0;font-size:14px">Avvio fotocamera…</div><div class="row"><label>Oppure scrivi / spara il codice<input id="sc_in" autocomplete="off" autocapitalize="characters" placeholder="es. ET-BA01"></label><button class="btn" id="sc_go">Apri</button></div>`;
+  $('#modal').classList.add('open');startScan()}
+function scanFound(txt){const sku=String(txt||'').trim().toUpperCase();if(S.materials[sku]){stopScan();openSheet(sku);return true}const m=$('#sm');if(m)m.innerHTML='Letto: <b>'+esc(sku)+'</b> — nessun materiale con questo codice';return false}
+async function startScan(){const msg=t=>{const m=$('#sm');if(m)m.innerHTML=t};
+  stopScan();const me=SCAN={stop:false};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('<b style="color:var(--red)">Fotocamera non disponibile in questa pagina</b> (il browser non la mette a disposizione). Usa la casella qui sotto o un lettore Bluetooth.');return}
+  try{me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}
+  catch(e){msg('<b style="color:var(--red)">Fotocamera bloccata</b>: '+esc(e.name||'')+' '+esc(e.message||'')+'. Se compare la richiesta, consenti la fotocamera; altrimenti usa la casella qui sotto.');return}
+  const v=$('#sv');if(!v||me.stop){try{me.stream.getTracks().forEach(t=>t.stop())}catch(e){}return}
+  v.srcObject=me.stream;try{await v.play()}catch(e){}
+  msg('Fotocamera attiva. Inquadra il codice…');
+  let det=null;
+  if('BarcodeDetector' in window){try{det=new BarcodeDetector()}catch(e){}}
+  if(!det){
+    try{await new Promise((ok,ko)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>ko(new Error('libreria non caricata'));document.head.appendChild(s)})}
+    catch(e){msg('Fotocamera ok, ma questo browser non legge i codici da solo e la libreria di lettura non si carica. <b>Dimmelo e passo alla soluzione alternativa.</b>');return}
+  }
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=async()=>{if(me.stop||SCAN!==me)return;
+    try{
+      if(det){const r=await det.detect(v);if(r&&r[0]&&scanFound(r[0].rawValue))return}
+      else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const d=cx.getImageData(0,0,cv.width,cv.height);const r=window.jsQR(d.data,d.width,d.height);if(r&&r.data&&scanFound(r.data))return}
+    }catch(e){}
+    setTimeout(tick,det?200:350)};
+  tick()}
+
+/* ---------- database su Netlify (quando non gira dentro Claude) ---------- */
+function mkDb(){
+  const COLS=['materials','products','orders','moves','plan','prod','config'];
+  const cache={},subs={},sig={};let pend=0,ok=false,warned=false;
+  const emit=c=>{const arr=Object.entries(cache[c]||{}).map(([id,data])=>({id,data}));(subs[c]||[]).forEach(f=>f({docs:arr}))};
+  async function pull(){if(pend>0)return;try{const r=await fetch('/api/db',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(pend>0)return;
+    for(const c of COLS){const d=(j.collections&&j.collections[c])||{};const sg=JSON.stringify(d);if(sg!==sig[c]||!cache[c]){sig[c]=sg;cache[c]=d;emit(c)}}ok=true}
+    catch(e){if(!ok&&!warned){warned=true;toast('Connessione al database non riuscita')}}}
+  const send=async body=>{pend++;try{const r=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('http '+r.status)}finally{pend--}};
+  const apply=(op,path,data)=>{const i=path.indexOf('/');const c=path.slice(0,i),id=path.slice(i+1);cache[c]=cache[c]||{};
+    if(op==='set')cache[c][id]=data;else if(op==='update')cache[c][id]={...(cache[c][id]||{}),...data};else delete cache[c][id];sig[c]=JSON.stringify(cache[c]);emit(c)};
+  const w=async(op,path,data)=>{apply(op,path,data);try{await send({op,path,data})}catch(e){pull();throw e}};
+  setInterval(pull,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  return {doc:path=>({set:d=>w('set',path,d),update:d=>w('update',path,d),delete:()=>w('delete',path)}),
+    collection:c=>({onSnapshot:cb=>{(subs[c]=subs[c]||[]).push(cb);if(cache[c])emit(c);else pull()}}),
+    importAll:async cols=>{await send({op:'import',collections:cols});for(const c of COLS)sig[c]=null;await pull()}};
+}
+function exportData(){const o={};for(const c of ['materials','products','orders','moves','plan','prod']){o[c]={};for(const [k,v] of Object.entries(S[c])){const {_id,...r}=v;o[c][k]=r}}o.config={main:{...S.config}};return o}
+function dataForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Esporta / importa dati</h2><p class="sub">Esporta: copia il testo e conservalo (è una copia di sicurezza di tutto il magazzino). Importa: incolla qui il testo esportato e premi Importa; i dati con lo stesso codice vengono sostituiti.</p><div class="row"><button class="btn" id="dx_exp">Esporta</button><button class="btn alt" id="dx_imp">Importa</button></div><textarea id="dx_t" style="width:100%;height:38vh;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);padding:10px;font:12px monospace" placeholder="Incolla qui i dati da importare"></textarea><div class="mut" id="dx_m" style="font-size:13px;margin-top:6px"></div>`;$('#modal').classList.add('open')}
+async function doImport(){const t=$('#dx_t').value.trim();const m=$('#dx_m');let o;try{o=JSON.parse(t)}catch(e){m.textContent='Testo non valido: incolla tutto il contenuto esportato.';return}
+  if(!o||typeof o!=='object'||!o.materials){m.textContent='Questo non sembra un export del magazzino.';return}
+  m.textContent='Importazione in corso…';
+  try{if(db.importAll)await db.importAll(o);else{for(const c of Object.keys(o))for(const [k,v] of Object.entries(o[c]||{}))await put(c+'/'+k,v,false)}
+    m.textContent='Importato: '+Object.keys(o).map(c=>c+' '+Object.keys(o[c]||{}).length).join(' · ');toast('Dati importati')}catch(e){m.textContent='Importazione non riuscita: '+(e.message||e)}}
+function settingsForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Impostazioni</h2><p class="sub">Il margine di sicurezza si somma a tutti i fabbisogni calcolati dal programma.</p><div class="row"><label>Margine di sicurezza (%)<input id="s_m" type="number" min="0" value="${S.config.marginPct}"></label><button class="btn" data-savecfg>Salva</button></div><div class="row" style="margin-top:14px"><button class="btn alt" id="dx_open">Esporta / importa dati</button></div>`;$('#modal').classList.add('open')}
+
+document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closest(s);let el;
+  if(g('[data-close]')||t.id==='modal'){stopScan();return closeSheet()}
+  if(el=g('[data-f]')){filter=filter===el.dataset.f?'all':el.dataset.f;return render()}
+  if(el=g('[data-cat]')){catFilter=el.dataset.cat;return render()}
+  if(el=g('[data-mg]')){mgF=el.dataset.mg;return render()}
+  if(el=g('[data-arr]')){const o=S.orders[el.dataset.arr];if(o)openSheet(o.sku,false,{qty:o.qty,order:o._id});return}
+  if(el=g('[data-delo]')){await del('orders/'+el.dataset.delo);return}
+  if(el=g('[data-bomdel]')){const [c,i]=el.dataset.bomdel.split('|');const p=S.products[c];const lines=(p.lines||[]).filter((_,k)=>k!=i);await put('products/'+c,{lines});return}
+  if(el=g('[data-sku]')){if(el.dataset.sku)openSheet(el.dataset.sku);return}
+  if(g('#gear'))return settingsForm();
+  if(g('#scan'))return scanForm();
+  if(g('#dx_open'))return dataForm();
+  if(g('#dx_exp')){const t=$('#dx_t');t.value=JSON.stringify(exportData());t.focus();t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$('#dx_m').textContent='Copiato negli appunti.'},()=>{$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'})}catch(e){$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'}return}
+  if(g('#dx_imp'))return doImport();
+  if(g('#sc_go')){scanFound($('#sc_in').value);return}
+  if(g('#newmat'))return newMatForm();
+  if(g('#o_add')){const ok=await addOrder($('#o_sku').value,Number($('#o_qty').value),$('#o_eta').value,$('#o_ref').value);if(ok){$('#o_qty').value='';$('#o_ref').value=''}return}
+  if(g('#papply'))return applyPlan();
+  if(g('#pr_add'))return prAdd();
+  if(g('#pr_go'))return prGo();
+  if(g('#pr_clr')){DRAFT=[];return render()}
+  if(el=g('[data-prdel]')){DRAFT.splice(Number(el.dataset.prdel),1);return render()}
+  if(el=g('[data-prundo]'))return prUndo(el.dataset.prundo);
+  if(g('#pa_add'))return addProd();
+  if(g('[data-ddt]'))return receive(openSku,Number($('#d_qty').value)*uf('d_u'),$('#d_ref').value.trim(),$('#d_ord').value);
+  if(g('[data-ord]')){const ok=await addOrder(openSku,Number($('#n_qty').value)*uf('n_u'),$('#n_eta').value,$('#n_ref').value);if(ok)closeSheet();return}
+  if(g('[data-savem]')){await put('materials/'+openSku,{name:$('#m_name').value.trim(),cat:$('#m_cat').value,supplier:$('#m_sup').value.trim(),lead:Number($('#m_lead').value)||0,unit:$('#m_unit').value,minStock:Number($('#m_min').value)||0});toast('Scheda salvata');return}
+  if(g('[data-adj]')){const v=Number($('#m_stock').value)*uf('i_u');if($('#m_stock').value===''||v<0){toast('Inserisci la giacenza contata');return}
+    const m=S.materials[openSku];await put('materials/'+openSku,{stock:v,stockDate:ymd(new Date()),stockUnknown:false});await put('moves/'+uid(),{sku:openSku,qty:v-(Number(m.stock)||0),type:'Inventario',ref:'',at:Date.now()},false);toast('Inventario salvato');return}
+  if(g('[data-savenew]')){const sku=$('#a_sku').value.trim().toUpperCase().replace(/[^A-Z0-9\-_]/g,'');const name=$('#a_name').value.trim();if(!sku||!name){toast('Servono codice e nome');return}if(S.materials[sku]){toast('Codice già esistente');return}
+    const ok=await put('materials/'+sku,{sku,name,cat:$('#a_cat').value,supplier:$('#a_sup').value.trim(),lead:Number($('#a_lead').value)||0,stock:Number($('#a_stock').value)||0,unit:$('#a_unit').value,minStock:Number($('#a_min').value)||0,stockDate:ymd(new Date()),stockUnknown:false},false);if(ok){toast('Materiale creato');closeSheet()}return}
+  if(g('[data-savecfg]')){await put('config/main',{marginPct:Number($('#s_m').value)||0},false);toast('Salvato');closeSheet();return}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='pr_q')PRF.q=t.value;
+  if(t.id==='n_qty'||t.id==='n_eta')nHint();
+  if(t.id==='sc_in'){return}
+  if(t.id==='cq'){cq=t.value;return applyCq()}
+  if(t.id==='q'){const q=t.value.toLowerCase();document.querySelectorAll('#mt tbody tr,.mgz tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='pf'&&t.files[0])onFile(t.files[0]);
+  if(t.id==='psheet'||t.id==='pfrom')analyze();
+  if(t.dataset.qs&&t.value!==''){const m=S.materials[t.dataset.qs];const v=Math.max(0,Number(t.value)||0);await put('materials/'+t.dataset.qs,{stock:v,stockDate:ymd(new Date()),stockUnknown:false});await put('moves/'+uid(),{sku:t.dataset.qs,qty:v-(m.stockUnknown?0:Number(m.stock)||0),type:'Inventario',ref:'',at:Date.now()},false);toast('Giacenza salvata')}
+  if(t.dataset.qm){await put('materials/'+t.dataset.qm,{minStock:Math.max(0,Number(t.value)||0)})}
+  if(t.dataset.ql){await put('materials/'+t.dataset.ql,{lead:Math.max(0,Number(t.value)||0)})}
+  if(t.dataset.qf){await put('materials/'+t.dataset.qf,{supplier:t.value.trim()})}
+  if(t.dataset.pdest){document.querySelectorAll(`[data-pmix^="${t.dataset.pdest}|"]`).forEach(i=>i.style.display=t.value==='mix'?'':'none')}
+  if(t.id==='pa_p')fillVar();
+  if(t.id==='pr_p'){PRF.p=t.value;PRF.t='';fillVarPr()}
+  if(t.id==='pr_t')PRF.t=t.value;
+  if(t.id==='pr_d')PRF.d=t.value;
+  if(t.id==='n_u')nHint();
+  if(t.dataset.pc){const [c,w,k]=t.dataset.pc.split('|');await setCell(c,w,k,t.value)}
+  if(t.dataset.bomv){const [c,i,v]=t.dataset.bomv.split('|');const p=S.products[c];const all=p.variants||[];const lines=(p.lines||[]).map((l,k)=>{if(k!=i)return l;const cur=new Set(l.vs||all);if(t.checked)cur.add(v);else cur.delete(v);const arr=all.filter(x=>cur.has(x));const n={...l};if(arr.length===all.length)delete n.vs;else n.vs=arr;return n});await put('products/'+c,{lines})}
+  if(t.id==='o_sku'){$('#o_qty').value='';$('#o_eta').value='';hintOrder()}
+  if(t.dataset.bom){const [c,i]=t.dataset.bom.split('|');const p=S.products[c];const lines=(p.lines||[]).map((l,k)=>k==i?{...l,per:Number(t.value)||0}:l);await put('products/'+c,{lines})}
+  if(t.dataset.bomadd&&t.value){const p=S.products[t.dataset.bomadd];await put('products/'+p.code,{lines:[...(p.lines||[]),{sku:t.value,per:1}]})}});
+window.addEventListener('hashchange',()=>{view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte'].includes(view))view='cruscotto';render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){stopScan();closeSheet()}if(e.key==='Enter'&&e.target.id==='sc_in')scanFound(e.target.value)});
+
+/* ---------- avvio ---------- */
+let rt;const later=()=>{clearTimeout(rt);rt=setTimeout(render,90)};
+(async()=>{
+  view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte'].includes(view))view='cruscotto';
+  try{db=(typeof claude!=='undefined'&&claude&&claude.use)?await claude.use('db'):mkDb()}catch(e){db=null}
+  render();if(!db)return;
+  const key={materials:d=>d.sku||d._id,products:d=>d.code||d._id,orders:d=>d._id,moves:d=>d._id,plan:d=>d._id,prod:d=>d._id};
+  for(const n of Object.keys(key)){S[n]={};db.collection(n).onSnapshot(s=>{const o={};for(const d of docsOf(s))o[key[n](d)]=d;S[n]=o;loaded[n]=true;later()})}
+  db.collection('config').onSnapshot(s=>{for(const d of docsOf(s))if(d._id==='main')S.config={marginPct:20,...d};loaded.config=true;later()});
+  setTimeout(()=>{if(!(loaded.materials&&loaded.products&&loaded.plan)){loaded.materials=loaded.products=loaded.plan=true;render()}},10000);
+})();
+</script></body></html>
