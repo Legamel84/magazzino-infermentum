@@ -122,7 +122,7 @@ const fQ=(m,n)=>unitOf(m)==='kg'?n.toLocaleString('it-IT',{maximumFractionDigits
 const uSel=(m,id)=>unitOf(m)==='m'?`<select id="${id}" style="width:72px"><option value="1">m</option><option value="1000">km</option></select>`:'';
 const uf=id=>{const e=$('#'+id);return e?Number(e.value)||1:1};
 const S={materials:{},products:{},orders:{},moves:{},plan:{},prod:{},config:{marginPct:20}};
-let db=null,view='cruscotto',filter='all',catFilter='all',loaded={},cq='';
+let db=null,view='cruscotto',filter='all',catFilter='all',loaded={},cq='',dq='';
 const TABS=[['cruscotto','Cruscotto','◎'],['materiali','Materiali','▦'],['magazzino','Magazzino','▣'],['ordini','Ordini','⇪'],['produzione','Produzione','✓'],['programma','Programma','▤'],['distinte','Distinte','⚙︎']];
 
 function docsOf(s){const a=Array.isArray(s)?s:(s&&s.docs)||[];return a.map(d=>{const data=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return {...data,_id:d.id??data.id}})}
@@ -273,13 +273,16 @@ async function prUndo(id){const r=S.prod[id];if(!r)return;
     if(!await put('materials/'+sku,{stock:r4((Number(m.stock)||0)+agg[sku])}))return;
     await put('moves/'+uid(),{sku,qty:r4(agg[sku]),type:'Annullo produzione',ref:'Produzione '+r.code,at:Date.now()},false)}
   await del('prod/'+id);toast('Registrazione annullata: materiali riaccreditati')}
+function dtxt(p){return (p.code+' '+p.name+' '+(p.family||'')+' '+(p.lines||[]).map(l=>{const m=S.materials[l.sku];return l.sku+' '+(m?m.name:'')}).join(' ')).toLowerCase()}
+function applyDq(){const fams={};document.querySelectorAll('#view .panel[data-s]').forEach(r=>{const ok=qmatch(r.dataset.s,dq);r.style.display=ok?'':'none';if(ok)fams[r.dataset.f]=1});document.querySelectorAll('#view h3[data-f]').forEach(h=>h.style.display=fams[h.dataset.f]?'':'none');const n=document.querySelectorAll('#view .panel[data-s]:not([style*="none"])').length;const e=document.getElementById('dq_empty');if(e)e.style.display=n?'none':''}
 function vDistinte(){
   const prods=Object.values(S.products).sort((a,b)=>(a.family||'').localeCompare(b.family||'')||a.code.localeCompare(b.code));let fam=null;
   const mopt=Object.values(S.materials).sort((a,b)=>a.sku.localeCompare(b.sku)).map(m=>`<option value="${esc(m.sku)}">${esc(m.sku)} – ${esc(m.name)}</option>`).join('');
   return `<h2>Distinte base</h2><p class="sub">Per ogni referenza, quanti pezzi (o metri) di ogni materiale servono per 1 prodotto (es. scatola T = 0,125, cioè 1 ogni 8; laccetto = 0,15 m). Le caselle <b>Ita · Multi · Etich.</b> indicano in quali varianti si usa il materiale.</p>
-  <div class="row"><button class="btn" id="newmat">+ Nuovo materiale</button></div>
-  ${prods.map(p=>{const h=(p.family&&p.family!==fam)?`<h3 style="margin:18px 0 8px;color:var(--cy)">${esc(p.family)}</h3>`:'';fam=p.family||fam;const iv=isVar(p);
-  return h+`<div class="panel glass"><h3 style="margin-bottom:8px">${esc(p.code)} · ${esc(p.name)}</h3>${(p.lines||[]).map((l,i)=>{const m=S.materials[l.sku];return `<div class="li"><div>${esc(l.sku)} <span class="mut">${esc(m?m.name:'')}</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${iv?p.variants.map(v=>`<label style="display:flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" data-bomv="${esc(p.code)}|${i}|${v}"${(!l.vs||l.vs.includes(v))?' checked':''}>${v==='ita'?'Ita':v==='mul'?'Multi':'Etich.'}</label>`).join(''):''}<input style="width:90px" type="number" step="any" data-bom="${esc(p.code)}|${i}" value="${l.per}"><span class="mut" style="font-size:12px">${esc(unitOf(m))}</span><button class="btn sm alt" data-bomdel="${esc(p.code)}|${i}">✕</button></div></div>`}).join('')}
+  <div class="row"><label>Cerca distinta<input id="dq" type="search" placeholder="es. bauletto, colomba, E01, sacco 45…" autocomplete="off" value="${esc(dq)}"></label><button class="btn" id="newmat">+ Nuovo materiale</button></div>
+  <div id="dq_empty" class="empty glass" style="display:none">Nessuna distinta trovata</div>
+  ${prods.map(p=>{const ok=!dq||qmatch(dtxt(p),dq);const h=(p.family&&p.family!==fam)?`<h3 data-f="${esc(p.family)}" style="margin:18px 0 8px;color:var(--cy)">${esc(p.family)}</h3>`:'';fam=p.family||fam;const iv=isVar(p);
+  return h+`<div class="panel glass" data-s="${esc(dtxt(p))}" data-f="${esc(p.family||fam||'')}"${ok?'':' style="display:none"'}><h3 style="margin-bottom:8px">${esc(p.code)} · ${esc(p.name)}</h3>${(p.lines||[]).map((l,i)=>{const m=S.materials[l.sku];return `<div class="li"><div>${esc(l.sku)} <span class="mut">${esc(m?m.name:'')}</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${iv?p.variants.map(v=>`<label style="display:flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" data-bomv="${esc(p.code)}|${i}|${v}"${(!l.vs||l.vs.includes(v))?' checked':''}>${v==='ita'?'Ita':v==='mul'?'Multi':'Etich.'}</label>`).join(''):''}<input style="width:90px" type="number" step="any" data-bom="${esc(p.code)}|${i}" value="${l.per}"><span class="mut" style="font-size:12px">${esc(unitOf(m))}</span><button class="btn sm alt" data-bomdel="${esc(p.code)}|${i}">✕</button></div></div>`}).join('')}
   <div class="row"><label>Aggiungi materiale<select data-bomadd="${esc(p.code)}"><option value="">scegli…</option>${mopt}</select></label></div></div>`}).join('')}`}
 function render(){
   if(!db){$('#view').innerHTML='<div class="empty glass">Accedi a Claude per usare l’app.</div>';return}
@@ -290,6 +293,7 @@ function render(){
   $('#view').innerHTML=f();window.scrollTo(0,sc);
   requestAnimationFrame(()=>document.querySelectorAll('.meter i').forEach(i=>i.style.width=i.dataset.w+'%'));
   if(view==='ordini')hintOrder();
+  if(view==='distinte'&&dq)applyDq();
   if(view==='programma')fillVar();
   if(view==='produzione')fillVarPr();
   if($('#modal').classList.contains('open')&&openSku&&S.materials[openSku])openSheet(openSku,true);
@@ -522,6 +526,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='lb_n'){LAB.copies=t.value;return}
   if(t.id==='lb_q'){LAB.q=t.value;clearTimeout(labT);labT=setTimeout(()=>{labForm();const e=$('#lb_q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350);return}
   if(t.id==='cq'){cq=t.value;return applyCq()}
+  if(t.id==='dq'){dq=t.value;return applyDq()}
   if(t.id==='q'){const q=t.value.toLowerCase();document.querySelectorAll('#mt tbody tr,.mgz tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset&&t.dataset.oq){const v=Number(t.value);if(!(v>0)){toast('Quantità non valida');return render()}await put('orders/'+t.dataset.oq,{qty:v});toast('Ordine aggiornato');return}
