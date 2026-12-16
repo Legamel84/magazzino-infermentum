@@ -22,8 +22,9 @@ body{overflow-x:hidden}
 header.top{display:flex;align-items:center;gap:14px;padding:12px 16px;position:sticky;top:calc(8px + var(--sat));z-index:20;margin-bottom:18px}
 .brand{font-family:'Space Grotesk';font-weight:700;font-size:18px;letter-spacing:.02em;display:flex;align-items:center;gap:10px;white-space:nowrap}
 .brand b{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--cy),var(--vi));display:grid;place-items:center;color:#06101f;font-size:15px}
-nav.tabs{display:flex;gap:6px;margin-left:auto}
-nav.tabs a,nav.bot a{color:var(--mut);text-decoration:none;padding:9px 14px;border-radius:14px;font-weight:600;font-size:14px;transition:.25s;display:flex;align-items:center;gap:6px}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+#view a:not(.btn){color:var(--cy)}
+nav.tabs a,nav.bot a{color:var(--mut);text-decoration:none;padding:9px 11px;border-radius:14px;font-weight:600;font-size:14px;transition:.25s;display:flex;align-items:center;gap:6px}
 nav.tabs a:hover{color:var(--fg);background:rgba(255,255,255,.08)}
 nav a.on{color:#06101f!important;background:linear-gradient(135deg,var(--cy),#9fe9ff);box-shadow:0 6px 22px rgba(94,231,255,.35)}
 nav.bot{display:none}
@@ -82,8 +83,8 @@ select option{color:#111}
 svg text{fill:var(--mut);font-size:10px}
 @media(max-width:780px){
  nav.tabs{display:none}header.top{padding:10px 14px}
- nav.bot{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sab));z-index:30;padding:6px;justify-content:space-around;gap:2px}
- nav.bot a{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 4px;flex:1;text-align:center;align-items:center}
+ nav.bot{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sab));z-index:30;padding:6px;justify-content:flex-start;gap:2px;overflow-x:auto;scrollbar-width:none}
+ nav.bot a{flex-direction:column;gap:2px;font-size:10.5px;padding:7px 8px;flex:1 0 auto;text-align:center;align-items:center}
  nav.bot a span{font-size:18px}
  .modal{align-items:flex-end}.sheet{width:100%;max-height:94vh;border-radius:26px 26px 0 0}
  #app{padding-left:12px;padding-right:12px}.kpi .n{font-size:32px}
@@ -122,8 +123,9 @@ const fQ=(m,n)=>unitOf(m)==='kg'?n.toLocaleString('it-IT',{maximumFractionDigits
 const uSel=(m,id)=>unitOf(m)==='m'?`<select id="${id}" style="width:72px"><option value="1">m</option><option value="1000">km</option></select>`:'';
 const uf=id=>{const e=$('#'+id);return e?Number(e.value)||1:1};
 const S={materials:{},products:{},orders:{},moves:{},plan:{},prod:{},config:{marginPct:20}};
+let arT='all',arQ='',arN=300;
 let db=null,view='cruscotto',filter='all',catFilter='all',loaded={},cq='',dq='';
-const TABS=[['cruscotto','Cruscotto','◎'],['materiali','Materiali','▦'],['magazzino','Magazzino','▣'],['ordini','Ordini','⇪'],['produzione','Produzione','✓'],['programma','Programma','▤'],['distinte','Distinte','⚙︎']];
+const TABS=[['cruscotto','Cruscotto','◎'],['materiali','Materiali','▦'],['magazzino','Magazzino','▣'],['ordini','Ordini','⇪'],['produzione','Produzione','✓'],['programma','Programma','▤'],['distinte','Distinte','⚙︎'],['archivio','Archivio','☰']];
 
 function docsOf(s){const a=Array.isArray(s)?s:(s&&s.docs)||[];return a.map(d=>{const data=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return {...data,_id:d.id??data.id}})}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -284,16 +286,42 @@ function vDistinte(){
   ${prods.map(p=>{const ok=!dq||qmatch(dtxt(p),dq);const h=(p.family&&p.family!==fam)?`<h3 data-f="${esc(p.family)}" style="margin:18px 0 8px;color:var(--cy)">${esc(p.family)}</h3>`:'';fam=p.family||fam;const iv=isVar(p);
   return h+`<div class="panel glass" data-s="${esc(dtxt(p))}" data-f="${esc(p.family||fam||'')}"${ok?'':' style="display:none"'}><h3 style="margin-bottom:8px">${esc(p.code)} · ${esc(p.name)}</h3>${(p.lines||[]).map((l,i)=>{const m=S.materials[l.sku];return `<div class="li"><div>${esc(l.sku)} <span class="mut">${esc(m?m.name:'')}</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${iv?p.variants.map(v=>`<label style="display:flex;gap:3px;align-items:center;font-size:12px"><input type="checkbox" data-bomv="${esc(p.code)}|${i}|${v}"${(!l.vs||l.vs.includes(v))?' checked':''}>${v==='ita'?'Ita':v==='mul'?'Multi':'Etich.'}</label>`).join(''):''}<input style="width:90px" type="number" step="any" data-bom="${esc(p.code)}|${i}" value="${l.per}"><span class="mut" style="font-size:12px">${esc(unitOf(m))}</span><button class="btn sm alt" data-bomdel="${esc(p.code)}|${i}">✕</button></div></div>`}).join('')}
   <div class="row"><label>Aggiungi materiale<select data-bomadd="${esc(p.code)}"><option value="">scegli…</option>${mopt}</select></label></div></div>`}).join('')}`}
+
+const AR_K={ord:['Ordine','--blu'],ddt:['Arrivo DDT','--grn'],inv:['Inventario','--vi'],prod:['Produzione','--amb']};
+function arEvents(){const ev=[];
+  for(const [id,o] of Object.entries(S.orders)){if(!o.at)continue;const m=S.materials[o.sku];
+    ev.push({t:Number(o.at),k:'ord',sku:o.sku,m,txt:`ordinati <b>${fQ(m,Number(o.ordQty||o.qty))}</b>${o.eta?' · arrivo previsto '+fD(parseD(o.eta)):''}${o.ref?' · '+esc(o.ref):''}${o.status==='ordinato'?' · <span class="warn">in attesa</span>':''}`,find:(o.ref||'')})}
+  for(const v of Object.values(S.moves)){if(!v.at)continue;const m=S.materials[v.sku];const q=Number(v.qty)||0;
+    if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
+    else if(v.type==='Inventario')ev.push({t:Number(v.at),k:'inv',sku:v.sku,m,txt:`giacenza corretta di <b>${q>0?'+':''}${fQ(m,q)}</b>`,find:'inventario giacenza'})
+    else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}`,find:(v.ref||'')+' produzione'})}
+  return ev.sort((a,b)=>b.t-a.t)}
+function arRow(e){const [lab,col]=AR_K[e.k];const d=new Date(e.t);const sup=e.m&&e.m.supplier||'';
+  const txt=(e.sku+' '+(e.m?e.m.name:'')+' '+sup+' '+e.find+' '+lab).toLowerCase();
+  return `<div class="li ar" data-k="${e.k}" data-s="${esc(txt)}" data-mo="${d.getFullYear()}-${d.getMonth()}"><div><span class="pill" style="--c:var(${col});margin-right:6px">${lab}</span><b>${esc(e.sku)}</b> ${esc(e.m?e.m.name:'(materiale eliminato)')}${sup?' <span class="mut">· '+esc(sup)+'</span>':''}<br><span class="mut">${e.txt}</span></div><div class="mut" style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div>`}
+function applyAr(){const mo={};document.querySelectorAll('#view .ar').forEach(r=>{const ok=(arT==='all'?r.dataset.k!=='prod':r.dataset.k===arT)&&(!arQ||qmatch(r.dataset.s,arQ));r.style.display=ok?'':'none';if(ok)mo[r.dataset.mo]=1});
+  document.querySelectorAll('#view h3[data-mo],#view .panel[data-pmo]').forEach(h=>h.style.display=mo[h.dataset.mo||h.dataset.pmo]?'':'none');const e=document.getElementById('ar_empty');if(e)e.style.display=Object.keys(mo).length?'none':''}
+function vArchivio(){
+  const all=arEvents();const ev=all.slice(0,arN);let mo=null;
+  const T=[['all','Tutto'],['ord','Ordini'],['ddt','Arrivi (DDT)'],['inv','Inventario'],['prod','Produzione']];
+  const cnt=k=>all.filter(e=>k==='all'?e.k!=='prod':e.k===k).length;
+  return `<h2>Archivio</h2><p class="sub">Storico di tutto quello che registri: ordini inseriti, arrivi con numero DDT e documento, correzioni di giacenza e scarichi di produzione. Dal più recente.</p>
+  <div class="row"><label>Cerca<input id="arq" type="search" placeholder="es. Endsac, DDT 123, etichetta bauletti…" autocomplete="off" value="${esc(arQ)}"></label></div>
+  <div class="chips">${T.map(([k,l])=>`<button class="chip ${arT===k?'on':''}" data-art="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
+  <div id="ar_empty" class="empty glass" style="display:none">Nessun movimento trovato</div>
+  ${ev.map(e=>{const d=new Date(e.t);const key=d.getFullYear()+'-'+d.getMonth();let h='';if(key!==mo){h=(mo?'</div>':'')+`<h3 data-mo="${key}" style="margin:16px 0 8px;color:var(--cy);text-transform:capitalize">${d.toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</h3><div class="glass panel" data-pmo="${key}">`;mo=key}return h+arRow(e)}).join('')+(ev.length?'</div>':'<div class="glass panel"><div class="empty">Ancora nessun movimento registrato</div></div>')}
+  ${all.length>arN?`<div class="row" style="margin-top:10px"><button class="btn alt" id="ar_more">Mostra altri (${all.length-arN})</button></div>`:''}`}
 function render(){
   if(!db){$('#view').innerHTML='<div class="empty glass">Accedi a Claude per usare l’app.</div>';return}
   if(!(loaded.materials&&loaded.products&&loaded.plan)){$('#view').innerHTML='<div class="empty">Caricamento dati…</div>';return}
   prep();nav();
-  const f={cruscotto:vCruscotto,materiali:vMateriali,magazzino:vMagazzino,ordini:vOrdini,produzione:vProduzione,programma:vProgramma,distinte:vDistinte}[view]||vCruscotto;
+  const f={cruscotto:vCruscotto,materiali:vMateriali,magazzino:vMagazzino,ordini:vOrdini,produzione:vProduzione,programma:vProgramma,distinte:vDistinte,archivio:vArchivio}[view]||vCruscotto;
   const keep=document.activeElement&&document.activeElement.id;const sc=window.scrollY;
   $('#view').innerHTML=f();window.scrollTo(0,sc);
   requestAnimationFrame(()=>document.querySelectorAll('.meter i').forEach(i=>i.style.width=i.dataset.w+'%'));
   if(view==='ordini')hintOrder();
   if(view==='distinte'&&dq)applyDq();
+  if(view==='archivio')applyAr();
   if(view==='programma')fillVar();
   if(view==='produzione')fillVarPr();
   if($('#modal').classList.contains('open')&&openSku&&S.materials[openSku])openSheet(openSku,true);
@@ -339,7 +367,7 @@ const closeSheet=()=>{$('#modal').classList.remove('open');openSku=null};
 
 /* ---------- azioni ---------- */
 async function addOrder(sku,qty,eta,ref){if(!sku||!(qty>0)||!eta){toast('Compila quantità e data');return false}
-  const ok=await put('orders/'+uid(),{sku,qty,eta,ref:ref||'',status:'ordinato',at:Date.now()},false);if(ok)toast('Ordine registrato');return ok}
+  const ok=await put('orders/'+uid(),{sku,qty,ordQty:qty,eta,ref:ref||'',status:'ordinato',at:Date.now()},false);if(ok)toast('Ordine registrato');return ok}
 
 async function receive(sku,qty,ref,orderId,mode,link){const m=S.materials[sku];if(!m||!(qty>0)){toast('Inserisci la quantità ricevuta');return}
   const ok=await put('materials/'+sku,{stock:(Number(m.stock)||0)+qty,stockUnknown:false});if(!ok)return;
@@ -349,7 +377,7 @@ async function receive(sku,qty,ref,orderId,mode,link){const m=S.materials[sku];i
   if(orderId){const o=S.orders[orderId];const ordered=o?Number(o.qty)||0:0;
     if(o&&qty<ordered&&mode!=='close'){
       await put('orders/'+uid(),{sku,qty:qty,received:qty,eta:o.eta,ref:o.ref||'',status:'arrivato',ddt:ref||'',arrivedAt:Date.now(),...dd},false);
-      await put('orders/'+orderId,{qty:Math.round((ordered-qty)*10000)/10000});extra=' · restano in attesa '+fQ(m,ordered-qty)}
+      await put('orders/'+orderId,{qty:Math.round((ordered-qty)*10000)/10000,ordQty:Number(o.ordQty)||ordered});extra=' · restano in attesa '+fQ(m,ordered-qty)}
     else await put('orders/'+orderId,{status:'arrivato',ddt:ref||'',arrivedAt:Date.now(),received:qty,...dd})}
   toast('Giacenza aggiornata: +'+fQ(m,qty)+extra)}
 const CODE={AC:'EI03',PT:'RI01',FMN:'RI02',PC:'RI03',MN:'RI04',DK:'RI05',PS:'RI06','PT S/L':'RI07',PLC:'RI08',PFB:'RI09',INT:'RI09',MUSCO:'BB04M',BANF:'BB07M','MUSCOVADO':'BB04M','PIZZA PALA (CF)':'P01','PIZZA PALA':'P01',BUNS:'P51','PIZZA TEGLIA (CF)':'P02','PIZZA TEGLIA':'P02',CT:'RP01',CC:'RP02',CA:'RP03',CS:'RP04',CAMA:'RP05',CAC:'RP05',TR:'E01','BAU ALBI':'BA01','BAU GIAN':'BA02','BAU AMA':'BA04','BAU ZL':'BA05','BAU SEMP':'BA08',SBRISO:'BB01',FROLLINI:'BB02',COOKIES:'BB03',LIMONELLI:'BB05',GOCCIOLE:'BB06',PISTACCHIO:'BB09','MELA LIMONE':'BB08','MELA, LIMONE':'BB08',ARACHIDI:'BB10'};
@@ -499,6 +527,8 @@ document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closes
   if(g('#lb_none')){LAB.sel.clear();return labForm()}
   if(g('#lb_print'))return labPrint();
   if(g('#dx_open'))return dataForm();
+  if(el=g('[data-art]')){arT=el.dataset.art;return render()}
+  if(g('#ar_more')){arN+=300;return render()}
   if(el=g('[data-cp]')){try{await navigator.clipboard.writeText(el.dataset.cp);toast('Percorso copiato: incollalo in Esplora file')}catch(e){prompt('Copia il percorso:',el.dataset.cp)}return}
   if(g('#dx_exp')){const t=$('#dx_t');t.value=JSON.stringify(exportData());t.focus();t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$('#dx_m').textContent='Copiato negli appunti.'},()=>{$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'})}catch(e){$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'}return}
   if(g('#dx_imp'))return doImport();
@@ -530,9 +560,10 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='lb_q'){LAB.q=t.value;clearTimeout(labT);labT=setTimeout(()=>{labForm();const e=$('#lb_q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350);return}
   if(t.id==='cq'){cq=t.value;return applyCq()}
   if(t.id==='dq'){dq=t.value;return applyDq()}
+  if(t.id==='arq'){arQ=t.value;return applyAr()}
   if(t.id==='q'){const q=t.value.toLowerCase();document.querySelectorAll('#mt tbody tr,.mgz tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}});
 document.addEventListener('change',async e=>{const t=e.target;
-  if(t.dataset&&t.dataset.oq){const v=Number(t.value);if(!(v>0)){toast('Quantità non valida');return render()}await put('orders/'+t.dataset.oq,{qty:v});toast('Ordine aggiornato');return}
+  if(t.dataset&&t.dataset.oq){const v=Number(t.value);if(!(v>0)){toast('Quantità non valida');return render()}await put('orders/'+t.dataset.oq,{qty:v,ordQty:v});toast('Ordine aggiornato');return}
   if(t.dataset&&t.dataset.oe){if(!t.value)return;await put('orders/'+t.dataset.oe,{eta:t.value});toast('Data di arrivo aggiornata');return}
   if(t.id==='lb_cat'){LAB.cat=t.value;return labForm()}
   if(t.id==='lb_size'){LAB.size=t.value;return}
@@ -553,13 +584,13 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='o_sku'){$('#o_qty').value='';$('#o_eta').value='';hintOrder()}
   if(t.dataset.bom){const [c,i]=t.dataset.bom.split('|');const p=S.products[c];const lines=(p.lines||[]).map((l,k)=>k==i?{...l,per:Number(t.value)||0}:l);await put('products/'+c,{lines})}
   if(t.dataset.bomadd&&t.value){const p=S.products[t.dataset.bomadd];await put('products/'+p.code,{lines:[...(p.lines||[]),{sku:t.value,per:1}]})}});
-window.addEventListener('hashchange',()=>{view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte'].includes(view))view='cruscotto';render()});
+window.addEventListener('hashchange',()=>{view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte','archivio'].includes(view))view='cruscotto';render()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){stopScan();closeSheet()}if(e.key==='Enter'&&e.target.id==='sc_in')scanFound(e.target.value)});
 
 /* ---------- avvio ---------- */
 let rt;const later=()=>{clearTimeout(rt);rt=setTimeout(render,90)};
 (async()=>{
-  view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte'].includes(view))view='cruscotto';
+  view=(location.hash||'#cruscotto').slice(1);if(!['cruscotto','materiali','magazzino','ordini','produzione','programma','distinte','archivio'].includes(view))view='cruscotto';
   try{db=(typeof claude!=='undefined'&&claude&&claude.use)?await claude.use('db'):mkDb()}catch(e){db=null}
   render();if(!db)return;
   const key={materials:d=>d.sku||d._id,products:d=>d.code||d._id,orders:d=>d._id,moves:d=>d._id,plan:d=>d._id,prod:d=>d._id};
