@@ -219,7 +219,7 @@ function vOrdini(){
   <h3 style="margin:16px 0 8px;color:var(--cy)">In attesa di consegna (${open.length})</h3>
   <div class="glass panel">${open.length?open.map(o=>{const m=S.materials[o.sku];const late=dayDiff(new Date(),parseD(o.eta))<0;return `<div class="li" style="flex-wrap:wrap;gap:8px"><div style="min-width:180px"><b>${esc(o.sku)}</b> ${esc(m?m.name:'')}<br><span class="mut">${o.ref?esc(o.ref):''}${late?' · <span class="warn">in ritardo</span>':''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="mut" style="font-size:12px">Quantità<input type="number" min="0" step="any" style="width:96px" data-oq="${esc(o._id)}" value="${o.qty}"></label><label class="mut" style="font-size:12px">Arrivo<input type="date" data-oe="${esc(o._id)}" value="${esc(o.eta)}"></label><button class="btn sm" data-arr="${esc(o._id)}">Arrivato</button><button class="btn sm alt" data-delo="${esc(o._id)}">✕</button></div></div>`}).join(''):'<div class="empty">Nessun ordine in attesa</div>'}</div>
   <h3 style="margin:16px 0 8px;color:var(--cy)">Consegnati (ultimi ${done.length})</h3>
-  <div class="glass panel">${done.length?done.map(o=>{const m=S.materials[o.sku];const rec=o.received!=null?Number(o.received):Number(o.qty);const diff=rec-Number(o.qty);return `<div class="li"><div><b>${esc(o.sku)}</b> ${esc(m?m.name:'')}<br><span class="mut">ordinati ${fQ(m,Number(o.qty))} · ricevuti <b>${fQ(m,rec)}</b>${o.ddt?' · DDT '+esc(o.ddt):''}${o.doc&&o.doc.id?' · <a href="/api/file?id='+esc(o.doc.id)+'" target="_blank" rel="noopener">📎 documento</a>':''}${o.arrivedAt?' · '+fD(new Date(o.arrivedAt)):''}</span></div><div><span style="color:var(--grn)">✓ arrivato</span></div></div>`}).join(''):'<div class="empty">Ancora nessuna consegna</div>'}</div>`}
+  <div class="glass panel">${done.length?done.map(o=>{const m=S.materials[o.sku];const rec=o.received!=null?Number(o.received):Number(o.qty);const diff=rec-Number(o.qty);return `<div class="li"><div><b>${esc(o.sku)}</b> ${esc(m?m.name:'')}<br><span class="mut">ordinati ${fQ(m,Number(o.qty))} · ricevuti <b>${fQ(m,rec)}</b>${o.ddt?' · DDT '+esc(o.ddt):''}${o.ddtLink?(/^https?:/i.test(o.ddtLink)?' · <a href="'+esc(o.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(o.ddtLink)+'">📎 copia percorso DDT</button>'):''}${o.arrivedAt?' · '+fD(new Date(o.arrivedAt)):''}</span></div><div><span style="color:var(--grn)">✓ arrivato</span></div></div>`}).join(''):'<div class="empty">Ancora nessuna consegna</div>'}</div>`}
 function vProgramma(){
   const prods=Object.values(S.products).sort((a,b)=>a.code.localeCompare(b.code));
   const from=addDays(monday(new Date()),-14);const ws=[];if(LASTW)for(let d=from;d<=parseD(LASTW);d=addDays(d,7))ws.push(ymd(d));
@@ -324,13 +324,13 @@ function openSheet(sku,refresh,pre){
   sh.innerHTML=`<button class="x" data-close>✕</button><h2>${esc(m.name)}</h2><div class="mut" style="margin-bottom:10px">${esc(sku)} · ${esc(m.cat||'')}${m.supplier?' · '+esc(m.supplier):''} · consegna ${c.lead} sett. <span class="pill" style="margin-left:6px">${c.label}</span></div>
   ${chart(c)}
   <div class="g4" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:6px"><div>In casa (al ${m.stockDate?fD(parseD(m.stockDate)):'—'})<b>${m.stockUnknown?'—':fQ(m,c.stock)}</b></div><div>In arrivo<b>${fQ(m,c.incoming)}</b></div><div>Finisce il<b>${c.runout?fD(c.runout):'—'}</b></div><div>Ordina entro<b>${c.orderBy?fD(c.orderBy):'—'}</b></div><div>Serve fino a fine programma<b>${fQ(m,c.totalNeed)}</b></div><div>Da ordinare ora<b style="color:var(--c)">${fQ(m,c.suggested)}</b></div></div>
-  <div class="sec"><h4>Registra arrivo (DDT)</h4><div class="row"><label>Quantità ricevuta<span style="display:flex;gap:4px"><input id="d_qty" type="number" inputmode="decimal" min="0" step="any" value="${pre&&pre.qty||''}">${uSel(m,'d_u')}</span></label><label>N° DDT<input id="d_ref"></label><label>Ordine collegato<select id="d_ord"><option value="">nessuno</option>${orders.map(o=>`<option value="${esc(o._id)}" ${pre&&pre.order===o._id?'selected':''}>${fQ(m,o.qty)} · ${fD(parseD(o.eta))}</option>`).join('')}</select></label><label>Se arriva meno dell'ordinato<select id="d_mode"><option value="rest">Il resto arriva dopo</option><option value="close">Chiudi l'ordine</option></select></label><label>Documento DDT (foto o PDF)<input id="d_file" type="file" accept="application/pdf,image/*"></label><button class="btn" data-ddt>Carica in magazzino</button></div><div id="d_fold" class="mut" style="font-size:13px;margin-top:4px"></div></div>
+  <div class="sec"><h4>Registra arrivo (DDT)</h4><div class="row"><label>Quantità ricevuta<span style="display:flex;gap:4px"><input id="d_qty" type="number" inputmode="decimal" min="0" step="any" value="${pre&&pre.qty||''}">${uSel(m,'d_u')}</span></label><label>N° DDT<input id="d_ref"></label><label>Ordine collegato<select id="d_ord"><option value="">nessuno</option>${orders.map(o=>`<option value="${esc(o._id)}" ${pre&&pre.order===o._id?'selected':''}>${fQ(m,o.qty)} · ${fD(parseD(o.eta))}</option>`).join('')}</select></label><label>Se arriva meno dell'ordinato<select id="d_mode"><option value="rest">Il resto arriva dopo</option><option value="close">Chiudi l'ordine</option></select></label><label>Percorso o link del DDT<input id="d_link" placeholder="es. \\\\server\\DDT\\fornitore\\file.pdf o https://…"></label><button class="btn" data-ddt>Carica in magazzino</button></div></div>
   <div class="sec"><h4>Nuovo ordine</h4><div class="row"><label>Quantità<span style="display:flex;gap:4px"><input id="n_qty" type="number" inputmode="decimal" min="0" step="any" value="${c.suggested||''}">${uSel(m,'n_u')}</span></label><label>Arrivo previsto<input id="n_eta" type="date" value="${eta}"></label><label>Rif. / fornitore<input id="n_ref" value="${esc(m.supplier||'')}"></label><button class="btn" data-ord>Ordina</button></div><div id="n_hint" class="mut" style="font-size:13px"></div></div>
   <div class="sec"><h4>Ordini in arrivo</h4>${orders.map(o=>`<div class="li"><span>${fQ(m,o.qty)}${unitOf(m)==='pz'?' pz':''} · arrivo ${fD(parseD(o.eta))}${o.ref?' · '+esc(o.ref):''}</span><span><button class="btn sm" data-arr="${esc(o._id)}">Arrivato</button> <button class="btn sm alt" data-delo="${esc(o._id)}">✕</button></span></div>`).join('')||'<div class="mut">Nessun ordine aperto</div>'}</div>
   <div class="sec"><h4>Scheda e inventario</h4><div class="row"><label>Nome<input id="m_name" value="${esc(m.name)}"></label><label>Tipo<select id="m_cat">${CATS.map(x=>`<option ${x===m.cat?'selected':''}>${x}</option>`).join('')}</select></label><label>Fornitore<input id="m_sup" value="${esc(m.supplier||'')}"></label><label>Consegna (settimane)<input id="m_lead" type="number" min="0" value="${c.lead}"></label><label>Unità<select id="m_unit"><option value="pz"${unitOf(m)==='pz'?' selected':''}>pezzi</option><option value="m"${unitOf(m)==='m'?' selected':''}>metri</option><option value="kg"${unitOf(m)==='kg'?' selected':''}>kg</option></select></label><label>Scorta minima (extra)<input id="m_min" type="number" min="0" step="any" value="${m.minStock||''}"></label></div>
   <div class="row"><label>Giacenza contata oggi (inventario)<span style="display:flex;gap:4px"><input id="m_stock" type="number" inputmode="decimal" min="0" step="any" value="${m.stockUnknown?'':c.stock}">${uSel(m,'i_u')}</span></label><button class="btn alt" data-adj>Salva inventario</button><button class="btn" data-savem>Salva scheda</button></div></div>
   <div class="sec"><h4>Ultimi movimenti</h4>${moves.map(x=>`<div class="li"><span>${x.type} ${x.ref?'· '+esc(x.ref):''}</span><span class="${x.qty>=0?'':'warn'}">${x.qty>=0?'+':''}${fN(x.qty)} · ${fD(new Date(x.at))}</span></div>`).join('')||'<div class="mut">Nessun movimento</div>'}</div>`;
-  $('#modal').classList.add('open');nHint();foldHint(m);
+  $('#modal').classList.add('open');nHint();
 }
 function nHint(){const q=$('#n_qty'),e=$('#n_eta'),h=$('#n_hint');if(!q||!openSku)return;const n=(Number(q.value)||0)*uf('n_u');if(!n||!e.value){h.textContent='';return}
   const c=calc(openSku,[{qty:n,eta:e.value}]);h.innerHTML=c.runout?`Con questo ordine arrivi fino al <b>${fD(c.runout)}</b>.`:`Con questo ordine sei <b style="color:var(--grn)">coperto fino al ${fD(c.end)}</b> (fine programma).`}
@@ -341,49 +341,9 @@ const closeSheet=()=>{$('#modal').classList.remove('open');openSku=null};
 async function addOrder(sku,qty,eta,ref){if(!sku||!(qty>0)||!eta){toast('Compila quantità e data');return false}
   const ok=await put('orders/'+uid(),{sku,qty,eta,ref:ref||'',status:'ordinato',at:Date.now()},false);if(ok)toast('Ordine registrato');return ok}
 
-/* ---------- documenti DDT: allegato nell'app + copia in cartella del PC per fornitore ---------- */
-const isWeb=()=>!!(db&&db.importAll);
-const FS_OK=!!window.showDirectoryPicker;
-const dkey=s=>String(s||'').trim().toLowerCase();
-function idbo(){return new Promise((ok,ko)=>{const r=indexedDB.open('magazzino-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('dirs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
-async function idbGet(k){try{const d=await idbo();return await new Promise(ok=>{const q=d.transaction('dirs').objectStore('dirs').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
-async function idbSet(k,v){const d=await idbo();return new Promise((ok,ko)=>{const t=d.transaction('dirs','readwrite');v==null?t.objectStore('dirs').delete(k):t.objectStore('dirs').put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)})}
-async function getDir(sup){if(!FS_OK)return null;return (await idbGet('s:'+dkey(sup)))||(await idbGet('s:'))||null}
-async function dirPerm(h){try{if((await h.queryPermission({mode:'readwrite'}))==='granted')return true;return (await h.requestPermission({mode:'readwrite'}))==='granted'}catch(e){return false}}
-async function prepDoc(f){
-  if(f.type==='application/pdf'){if(f.size>5*1024*1024)throw new Error('PDF oltre 5 MB');return f}
-  if(!/^image\//.test(f.type))throw new Error('formato non supportato');
-  const bm=await createImageBitmap(f,{imageOrientation:'from-image'});const k=Math.min(1,1800/Math.max(bm.width,bm.height));
-  const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
-  const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.82));if(!b)throw new Error('immagine non leggibile');if(b.size>5*1024*1024)throw new Error('immagine oltre 5 MB');return b}
-function docName(m,ref,b){const d=new Date(),z=n=>String(n).padStart(2,'0');const ext=b.type==='application/pdf'?'pdf':'jpg';
-  const cl=x=>String(x||'').replace(/[\\/:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'');
-  return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_DDT-'+(cl(ref)||'senza-numero')+'_'+cl(m.sku)+'.'+ext}
-async function upDoc(b,name){const r=await fetch('/api/file?name='+encodeURIComponent(name)+'&type='+encodeURIComponent(b.type),{method:'POST',credentials:'same-origin',headers:{'content-type':b.type},body:b});
-  if(!r.ok)throw new Error('http '+r.status);const j=await r.json();return {id:j.id,name,type:b.type}}
-async function saveInDir(dir,name,b){let n=name,i=1;const dot=name.lastIndexOf('.');
-  for(;;){try{await dir.getFileHandle(n);i++;n=name.slice(0,dot)+'_'+i+name.slice(dot)}catch(e){break}}
-  const fh=await dir.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(b);await w.close()}
-async function foldHint(m){const e=$('#d_fold');if(!e)return;
-  if(!isWeb()){e.textContent='';return}
-  let t='Il documento viene allegato nell’app.';
-  if(FS_OK){const h=await getDir(m.supplier);t+=h?' Copia anche nella cartella «'+h.name+'» di questo PC.':' Per salvarlo anche in una cartella del PC: ⚙ Impostazioni → Cartelle documenti.'}
-  else t+=' Questo dispositivo non può salvare in cartelle: lo trovi nell’app.';
-  const x=$('#d_fold');if(x)x.textContent=t}
-async function docForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
-  const sups=[...new Set(Object.values(S.materials).map(m=>String(m.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  const rows=[['','Tutti gli altri fornitori (predefinita)'],...sups.map(x=>[x,x])];
-  const nm={};for(const [k] of rows){const h=FS_OK?await idbGet('s:'+dkey(k)):null;nm[k]=h?h.name:''}
-  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Cartelle documenti (DDT)</h2><p class="sub">Quando registri un arrivo e alleghi il documento, l’app ne salva una copia nella cartella scelta per quel fornitore, oltre a tenerlo nell’app. Le cartelle valgono per questo PC e questo browser (Chrome o Edge).</p>${FS_OK?'':'<div class="empty glass">Questo browser non può collegarsi alle cartelle. Apri l’app con Chrome o Edge dal PC. Su iPhone e tablet i documenti restano comunque nell’app.</div>'}
-  ${rows.map(([k,l])=>`<div class="li"><div><b>${esc(l)}</b><br><span class="mut">${nm[k]?'📁 '+esc(nm[k]):'nessuna cartella'}</span></div><div>${FS_OK?`<button class="btn sm" data-fdpick="${esc(k)}">Scegli cartella</button>${nm[k]?` <button class="btn sm alt" data-fdclr="${esc(k)}">✕</button>`:''}`:''}</div></div>`).join('')}`;$('#modal').classList.add('open')}
-async function receive(sku,qty,ref,orderId,mode,file){const m=S.materials[sku];if(!m||!(qty>0)){toast('Inserisci la quantità ricevuta');return}
-  let dir=null,doc=null,blob=null,fname='',warn='';
-  if(file){try{blob=await prepDoc(file);fname=docName(m,ref,blob)}catch(e){blob=null;warn=' · documento NON allegato ('+(e.message||e)+')'}
-    if(blob&&FS_OK){dir=await getDir(m.supplier);if(dir&&!(await dirPerm(dir)))dir=null}}
+async function receive(sku,qty,ref,orderId,mode,link){const m=S.materials[sku];if(!m||!(qty>0)){toast('Inserisci la quantità ricevuta');return}
   const ok=await put('materials/'+sku,{stock:(Number(m.stock)||0)+qty,stockUnknown:false});if(!ok)return;
-  if(blob&&isWeb()){try{doc=await upDoc(blob,fname)}catch(e){warn=' · documento NON caricato nell’app ('+(e.message||e)+')'}}
-  let saved='';if(blob&&dir){try{await saveInDir(dir,fname,blob);saved=' · copia salvata in cartella «'+dir.name+'»'}catch(e){warn+=' · copia in cartella non riuscita'}}
-  const dd=doc?{doc}:{};
+  const dd=link?{ddtLink:link}:{};
   await put('moves/'+uid(),{sku,qty,type:'DDT',ref:ref||'',at:Date.now(),...dd},false);
   let extra='';
   if(orderId){const o=S.orders[orderId];const ordered=o?Number(o.qty)||0:0;
@@ -391,7 +351,7 @@ async function receive(sku,qty,ref,orderId,mode,file){const m=S.materials[sku];i
       await put('orders/'+uid(),{sku,qty:qty,received:qty,eta:o.eta,ref:o.ref||'',status:'arrivato',ddt:ref||'',arrivedAt:Date.now(),...dd},false);
       await put('orders/'+orderId,{qty:Math.round((ordered-qty)*10000)/10000});extra=' · restano in attesa '+fQ(m,ordered-qty)}
     else await put('orders/'+orderId,{status:'arrivato',ddt:ref||'',arrivedAt:Date.now(),received:qty,...dd})}
-  toast('Giacenza aggiornata: +'+fQ(m,qty)+extra+(doc?' · documento allegato':'')+saved+warn)}
+  toast('Giacenza aggiornata: +'+fQ(m,qty)+extra)}
 const CODE={AC:'EI03',PT:'RI01',FMN:'RI02',PC:'RI03',MN:'RI04',DK:'RI05',PS:'RI06','PT S/L':'RI07',PLC:'RI08',PFB:'RI09',INT:'RI09',MUSCO:'BB04M',BANF:'BB07M','MUSCOVADO':'BB04M','PIZZA PALA (CF)':'P01','PIZZA PALA':'P01',BUNS:'P51','PIZZA TEGLIA (CF)':'P02','PIZZA TEGLIA':'P02',CT:'RP01',CC:'RP02',CA:'RP03',CS:'RP04',CAMA:'RP05',CAC:'RP05',TR:'E01','BAU ALBI':'BA01','BAU GIAN':'BA02','BAU AMA':'BA04','BAU ZL':'BA05','BAU SEMP':'BA08',SBRISO:'BB01',FROLLINI:'BB02',COOKIES:'BB03',LIMONELLI:'BB05',GOCCIOLE:'BB06',PISTACCHIO:'BB09','MELA LIMONE':'BB08','MELA, LIMONE':'BB08',ARACHIDI:'BB10'};
 let parsed=null;
 function parseSheetRows(rows){
@@ -521,7 +481,7 @@ async function labPrint(){const msg=$('#lb_msg');const items=[...LAB.sel].map(k=
   const done=()=>{document.body.classList.remove('printing');host.innerHTML='';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);setTimeout(()=>window.print(),150)}
 function settingsForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
-  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Impostazioni</h2><p class="sub">Il margine di sicurezza si somma a tutti i fabbisogni calcolati dal programma.</p><div class="row"><label>Margine di sicurezza (%)<input id="s_m" type="number" min="0" value="${S.config.marginPct}"></label><button class="btn" data-savecfg>Salva</button></div><div class="row" style="margin-top:14px"><button class="btn alt" id="dx_open">Esporta / importa dati</button> <button class="btn alt" id="fd_open">Cartelle documenti (DDT)</button></div>`;$('#modal').classList.add('open')}
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Impostazioni</h2><p class="sub">Il margine di sicurezza si somma a tutti i fabbisogni calcolati dal programma.</p><div class="row"><label>Margine di sicurezza (%)<input id="s_m" type="number" min="0" value="${S.config.marginPct}"></label><button class="btn" data-savecfg>Salva</button></div><div class="row" style="margin-top:14px"><button class="btn alt" id="dx_open">Esporta / importa dati</button></div>`;$('#modal').classList.add('open')}
 
 document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closest(s);let el;
   if(g('[data-close]')||t.id==='modal'){stopScan();return closeSheet()}
@@ -539,9 +499,7 @@ document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closes
   if(g('#lb_none')){LAB.sel.clear();return labForm()}
   if(g('#lb_print'))return labPrint();
   if(g('#dx_open'))return dataForm();
-  if(g('#fd_open'))return docForm();
-  if(el=g('[data-fdpick]')){try{const h=await window.showDirectoryPicker({mode:'readwrite',id:'ddt'});await idbSet('s:'+dkey(el.dataset.fdpick),h)}catch(e){if(e&&e.name!=='AbortError')toast('Cartella non selezionata')}return docForm()}
-  if(el=g('[data-fdclr]')){await idbSet('s:'+dkey(el.dataset.fdclr),null);return docForm()}
+  if(el=g('[data-cp]')){try{await navigator.clipboard.writeText(el.dataset.cp);toast('Percorso copiato: incollalo in Esplora file')}catch(e){prompt('Copia il percorso:',el.dataset.cp)}return}
   if(g('#dx_exp')){const t=$('#dx_t');t.value=JSON.stringify(exportData());t.focus();t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$('#dx_m').textContent='Copiato negli appunti.'},()=>{$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'})}catch(e){$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'}return}
   if(g('#dx_imp'))return doImport();
   if(g('#sc_go')){scanFound($('#sc_in').value);return}
@@ -554,7 +512,7 @@ document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closes
   if(el=g('[data-prdel]')){DRAFT.splice(Number(el.dataset.prdel),1);return render()}
   if(el=g('[data-prundo]'))return prUndo(el.dataset.prundo);
   if(g('#pa_add'))return addProd();
-  if(g('[data-ddt]'))return receive(openSku,Number($('#d_qty').value)*uf('d_u'),$('#d_ref').value.trim(),$('#d_ord').value,$('#d_mode')?$('#d_mode').value:'rest',$('#d_file')&&$('#d_file').files[0]);
+  if(g('[data-ddt]'))return receive(openSku,Number($('#d_qty').value)*uf('d_u'),$('#d_ref').value.trim(),$('#d_ord').value,$('#d_mode')?$('#d_mode').value:'rest',$('#d_link')?$('#d_link').value.trim():'');
   if(g('[data-ord]')){const ok=await addOrder(openSku,Number($('#n_qty').value)*uf('n_u'),$('#n_eta').value,$('#n_ref').value);if(ok)closeSheet();return}
   if(g('[data-savem]')){await put('materials/'+openSku,{name:$('#m_name').value.trim(),cat:$('#m_cat').value,supplier:$('#m_sup').value.trim(),lead:Number($('#m_lead').value)||0,unit:$('#m_unit').value,minStock:Number($('#m_min').value)||0});toast('Scheda salvata');return}
   if(g('[data-adj]')){const v=Number($('#m_stock').value)*uf('i_u');if($('#m_stock').value===''||v<0){toast('Inserisci la giacenza contata');return}
