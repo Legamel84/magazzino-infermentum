@@ -129,7 +129,7 @@ const TABS=[['cruscotto','Cruscotto','◎'],['materiali','Materiali','▦'],['ma
 
 function docsOf(s){const a=Array.isArray(s)?s:(s&&s.docs)||[];return a.map(d=>{const data=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return {...data,_id:d.id??data.id}})}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
-async function put(path,data,merge=true){try{const d=db.doc(path);if(merge)await d.update(data);else await d.set(data);return true}catch(e){try{await db.doc(path).set(data);return true}catch(e2){toast('Salvataggio non riuscito: serve il permesso di modifica');return false}}}
+async function put(path,data,merge=true){try{const d=db.doc(path);if(merge)await d.update(data);else await d.set(data);return true}catch(e){try{await db.doc(path).set(data);return true}catch(e2){toast(db.importAll?'Salvataggio non riuscito ('+((e2&&e2.message)||'errore di rete')+'). Ricarica la pagina e riprova':'Salvataggio non riuscito: serve il permesso di modifica');return false}}}
 async function del(path){try{await db.doc(path).delete()}catch(e){toast('Eliminazione non riuscita')}}
 
 /* ---------- calcolo ---------- */
@@ -458,8 +458,10 @@ async function applyPlan(){if(!parsed||!parsed.length)return;const from=monday(p
     if(d==='mix'){let r=0;for(const k of p.variants.filter(k=>k!=='ita')){const q=Number((document.querySelector(`[data-pmix="${c}|${k}"]`)||{}).value)||0;sh[k]=q/tot[c];r+=q}if(r>tot[c]){toast('Per '+c+' le quantità superano il totale');return}sh.ita=1-r/tot[c]}else sh[d]=1;
     ans[c]=sh}
   const by={};for(const x of parsed){const w=ymd(monday(x.date));(by[x.code]=by[x.code]||{});const o=(by[x.code][w]=by[x.code][w]||{ita:0,mul:0,etm:0});const sh=ans[x.code]||{ita:1,mul:0,etm:0};const m=Math.round(x.qty*sh.mul),e=Math.round(x.qty*sh.etm);o.mul+=m;o.etm+=e;o.ita+=x.qty-m-e}
-  let n=0;for(const code of Object.keys(by)){if(!S.products[code])continue;const keep={};const old=(S.plan[code]&&S.plan[code].weeks)||{};for(const w in old)if(w<fk)keep[w]=old[w];
-    const ok=await put('plan/'+code,{code,weeks:{...keep,...by[code]}},false);if(ok)n++}
+  let n=0;const docs={};for(const code of Object.keys(by)){if(!S.products[code])continue;const keep={};const old=(S.plan[code]&&S.plan[code].weeks)||{};for(const w in old)if(w<fk)keep[w]=old[w];
+    docs[code]={code,weeks:{...keep,...by[code]}}}
+  if(db.importAll&&Object.keys(docs).length){try{await db.importAll({plan:docs});n=Object.keys(docs).length}catch(e){toast('Salvataggio non riuscito ('+((e&&e.message)||'errore di rete')+'). Ricarica la pagina e riprova');return}}
+  else for(const code of Object.keys(docs)){if(await put('plan/'+code,docs[code],false))n++}
   toast(n?`Programma aggiornato: ${n} prodotti`:'Nessun prodotto riconosciuto');parsed=null;$('#ppre').textContent=''}
 async function addProd(){const code=$('#pa_p').value,d=$('#pa_d').value,q=Number($('#pa_q').value),t=$('#pa_t').value;const p=S.products[code];
   if(!p||!d||!(q>0)){toast('Compila prodotto, data e pezzi');return}
