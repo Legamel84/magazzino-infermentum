@@ -288,22 +288,27 @@ function vDistinte(){
   <div class="row"><label>Aggiungi materiale<select data-bomadd="${esc(p.code)}"><option value="">scegli…</option>${mopt}</select></label></div></div>`}).join('')}`}
 
 const AR_K={ord:['Ordine','--blu'],ddt:['Arrivo DDT','--grn'],inv:['Inventario','--vi'],prod:['Produzione','--amb']};
-function arEvents(){const ev=[];
+function arBal(){const bal={};const by={};
+  for(const v of Object.values(S.moves)){if(v.at&&v.sku)(by[v.sku]=by[v.sku]||[]).push(v)}
+  for(const [sku,list] of Object.entries(by)){const m=S.materials[sku];if(!m||m.stockUnknown)continue;let run=Number(m.stock)||0;
+    list.sort((a,b)=>Number(b.at)-Number(a.at));for(const v of list){const q=Number(v.qty)||0;bal[v._id]=[Math.round((run-q)*10000)/10000,run];run=run-q}}
+  return bal}
+function arEvents(){const ev=[];const BAL=arBal();
   for(const [id,o] of Object.entries(S.orders)){if(!o.at)continue;const m=S.materials[o.sku];
     ev.push({t:Number(o.at),k:'ord',sku:o.sku,m,txt:`ordinati <b>${fQ(m,Number(o.ordQty||o.qty))}</b>${o.eta?' · arrivo previsto '+fD(parseD(o.eta)):''}${o.ref?' · '+esc(o.ref):''}${o.status==='ordinato'?' · <span class="warn">in attesa</span>':''}`,find:(o.ref||'')})}
   for(const v of Object.values(S.moves)){if(!v.at)continue;const m=S.materials[v.sku];const q=Number(v.qty)||0;
-    if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',mid:v._id,sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.qtyOrig!=null?' <span class="mut">(corretto, era '+fQ(m,Number(v.qtyOrig))+')</span>':''}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
-    else if(v.type==='Inventario')ev.push({t:Number(v.at),k:'inv',sku:v.sku,m,txt:`giacenza corretta di <b>${q>0?'+':''}${fQ(m,q)}</b>`,find:'inventario giacenza'})
-    else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}`,find:(v.ref||'')+' produzione'})}
+    if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',mid:v._id,bal:BAL[v._id],sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.qtyOrig!=null?' <span class="mut">(corretto, era '+fQ(m,Number(v.qtyOrig))+')</span>':''}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
+    else if(v.type==='Inventario')ev.push({t:Number(v.at),k:'inv',bal:BAL[v._id],sku:v.sku,m,txt:`giacenza corretta di <b>${q>0?'+':''}${fQ(m,q)}</b>`,find:'inventario giacenza'})
+    else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',bal:BAL[v._id],sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}`,find:(v.ref||'')+' produzione'})}
   return ev.sort((a,b)=>b.t-a.t)}
 function arRow(e){const [lab,col]=AR_K[e.k];const d=new Date(e.t);const sup=e.m&&e.m.supplier||'';
   const txt=(e.sku+' '+(e.m?e.m.name:'')+' '+sup+' '+e.find+' '+lab).toLowerCase();
-  return `<div class="li ar" data-k="${e.k}" data-s="${esc(txt)}" data-mo="${d.getFullYear()}-${d.getMonth()}"><div><span class="pill" style="--c:var(${col});margin-right:6px">${lab}</span><b>${esc(e.sku)}</b> ${esc(e.m?e.m.name:'(materiale eliminato)')}${sup?' <span class="mut">· '+esc(sup)+'</span>':''}<br><span class="mut">${e.txt}</span>${e.k==='ddt'&&e.mid?` <button class="btn sm alt" data-fixddt="${esc(e.mid)}">✎ Correggi quantità</button>`:''}</div><div class="mut" style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div>`}
+  return `<div class="li ar" data-k="${e.k}" data-s="${esc(txt)}" data-mo="${d.getFullYear()}-${d.getMonth()}"><div><span class="pill" style="--c:var(${col});margin-right:6px">${lab}</span><b>${esc(e.sku)}</b> ${esc(e.m?e.m.name:'(materiale eliminato)')}${sup?' <span class="mut">· '+esc(sup)+'</span>':''}<br><span class="mut">${e.txt}${e.bal?' · giacenza '+fQ(e.m,e.bal[0])+' → <b>'+fQ(e.m,e.bal[1])+'</b>':''}</span>${e.k==='ddt'&&e.mid?` <button class="btn sm alt" data-fixddt="${esc(e.mid)}">✎ Correggi quantità</button>`:''}</div><div class="mut" style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div>`}
 
 let fixMid=null;
 function fixForm(mid){const v=S.moves[mid];if(!v)return;const m=S.materials[v.sku];if(!m)return;fixMid=mid;
   const sh=$('#sheet');sh.className='sheet glass';openSku=null;
-  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Correggi arrivo</h2><p class="sub"><b>${esc(v.sku)}</b> ${esc(m.name)}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}<br>Quantità registrata: <b>${fQ(m,Number(v.qty))}</b> · giacenza attuale: <b>${m.stockUnknown?'—':fQ(m,Number(m.stock)||0)}</b></p>
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Correggi arrivo</h2><p class="sub"><b>${esc(v.sku)}</b> ${esc(m.name)}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}<br>Giacenza prima di questo arrivo: <b>${(()=>{const b=arBal()[mid];return b?fQ(m,b[0]):'—'})()}</b><br>Quantità registrata: <b>${fQ(m,Number(v.qty))}</b> · giacenza attuale: <b>${m.stockUnknown?'—':fQ(m,Number(m.stock)||0)}</b></p>
   <div class="row"><label>Quantità giusta (${esc(unitOf(m))})<input id="fx_q" type="number" inputmode="decimal" min="0" step="any" value="${Number(v.qty)}"></label></div>
   <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="fx_s" checked> Correggi anche la giacenza di questo materiale</label>
   <div id="fx_p" class="mut" style="font-size:14px;margin-bottom:10px"></div>
