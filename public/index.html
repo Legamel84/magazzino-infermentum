@@ -292,13 +292,37 @@ function arEvents(){const ev=[];
   for(const [id,o] of Object.entries(S.orders)){if(!o.at)continue;const m=S.materials[o.sku];
     ev.push({t:Number(o.at),k:'ord',sku:o.sku,m,txt:`ordinati <b>${fQ(m,Number(o.ordQty||o.qty))}</b>${o.eta?' · arrivo previsto '+fD(parseD(o.eta)):''}${o.ref?' · '+esc(o.ref):''}${o.status==='ordinato'?' · <span class="warn">in attesa</span>':''}`,find:(o.ref||'')})}
   for(const v of Object.values(S.moves)){if(!v.at)continue;const m=S.materials[v.sku];const q=Number(v.qty)||0;
-    if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
+    if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',mid:v._id,sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.qtyOrig!=null?' <span class="mut">(corretto, era '+fQ(m,Number(v.qtyOrig))+')</span>':''}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
     else if(v.type==='Inventario')ev.push({t:Number(v.at),k:'inv',sku:v.sku,m,txt:`giacenza corretta di <b>${q>0?'+':''}${fQ(m,q)}</b>`,find:'inventario giacenza'})
     else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}`,find:(v.ref||'')+' produzione'})}
   return ev.sort((a,b)=>b.t-a.t)}
 function arRow(e){const [lab,col]=AR_K[e.k];const d=new Date(e.t);const sup=e.m&&e.m.supplier||'';
   const txt=(e.sku+' '+(e.m?e.m.name:'')+' '+sup+' '+e.find+' '+lab).toLowerCase();
-  return `<div class="li ar" data-k="${e.k}" data-s="${esc(txt)}" data-mo="${d.getFullYear()}-${d.getMonth()}"><div><span class="pill" style="--c:var(${col});margin-right:6px">${lab}</span><b>${esc(e.sku)}</b> ${esc(e.m?e.m.name:'(materiale eliminato)')}${sup?' <span class="mut">· '+esc(sup)+'</span>':''}<br><span class="mut">${e.txt}</span></div><div class="mut" style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div>`}
+  return `<div class="li ar" data-k="${e.k}" data-s="${esc(txt)}" data-mo="${d.getFullYear()}-${d.getMonth()}"><div><span class="pill" style="--c:var(${col});margin-right:6px">${lab}</span><b>${esc(e.sku)}</b> ${esc(e.m?e.m.name:'(materiale eliminato)')}${sup?' <span class="mut">· '+esc(sup)+'</span>':''}<br><span class="mut">${e.txt}</span>${e.k==='ddt'&&e.mid?` <button class="btn sm alt" data-fixddt="${esc(e.mid)}">✎ Correggi quantità</button>`:''}</div><div class="mut" style="white-space:nowrap;font-size:13px">${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div>`}
+
+let fixMid=null;
+function fixForm(mid){const v=S.moves[mid];if(!v)return;const m=S.materials[v.sku];if(!m)return;fixMid=mid;
+  const sh=$('#sheet');sh.className='sheet glass';openSku=null;
+  sh.innerHTML=`<button class="x" data-close>✕</button><h2>Correggi arrivo</h2><p class="sub"><b>${esc(v.sku)}</b> ${esc(m.name)}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}<br>Quantità registrata: <b>${fQ(m,Number(v.qty))}</b> · giacenza attuale: <b>${m.stockUnknown?'—':fQ(m,Number(m.stock)||0)}</b></p>
+  <div class="row"><label>Quantità giusta (${esc(unitOf(m))})<input id="fx_q" type="number" inputmode="decimal" min="0" step="any" value="${Number(v.qty)}"></label></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="fx_s" checked> Correggi anche la giacenza di questo materiale</label>
+  <div id="fx_p" class="mut" style="font-size:14px;margin-bottom:10px"></div>
+  <div class="row"><button class="btn" id="fx_ok">Salva correzione</button></div>
+  <p class="mut" style="font-size:13px;margin-top:8px">Togli la spunta se la giacenza l’hai già sistemata a mano: così cambia solo la quantità scritta nell’arrivo e nell’archivio.</p>`;
+  $('#modal').classList.add('open');fixPrev()}
+function fixPrev(){const v=S.moves[fixMid];if(!v)return;const m=S.materials[v.sku];const q=Number($('#fx_q').value);const d=q-Number(v.qty);const on=$('#fx_s').checked;const e=$('#fx_p');if(!e)return;
+  if(!(q>=0)||$('#fx_q').value===''){e.textContent='';return}
+  if(!on){e.textContent='La giacenza resta '+(m.stockUnknown?'invariata':fQ(m,Number(m.stock)||0))+'.';return}
+  const ns=Math.max(0,(Number(m.stock)||0)+d);e.innerHTML='Giacenza: '+(m.stockUnknown?'—':fQ(m,Number(m.stock)||0))+' → <b>'+fQ(m,ns)+'</b> ('+(d>0?'+':'')+fQ(m,d)+')'}
+async function fixSave(){const v=S.moves[fixMid];if(!v)return;const m=S.materials[v.sku];const raw=$('#fx_q').value;const q=Number(raw);
+  if(raw===''||!(q>=0)){toast('Inserisci la quantità giusta');return}
+  const old=Number(v.qty),d=q-old,upd=$('#fx_s').checked;
+  if(d===0&&!upd){toast('Nessuna differenza');return}
+  if(upd&&d!==0){const ok=await put('materials/'+v.sku,{stock:Math.max(0,(Number(m.stock)||0)+d),stockUnknown:false});if(!ok)return}
+  await put('moves/'+fixMid,{qty:q,qtyOrig:v.qtyOrig!=null?v.qtyOrig:old,fixedAt:Date.now()});
+  const cand=Object.values(S.orders).filter(o=>o.sku===v.sku&&o.status==='arrivato'&&(o.ddt||'')===(v.ref||'')&&Number(o.received)===old).sort((a,b)=>Math.abs((a.arrivedAt||0)-v.at)-Math.abs((b.arrivedAt||0)-v.at))[0];
+  if(cand){const up={received:q};if(Number(cand.qty)===old)up.qty=q;await put('orders/'+cand._id,up)}
+  $('#modal').classList.remove('open');toast('Arrivo corretto'+(upd&&d!==0?': giacenza '+(d>0?'+':'')+fQ(m,d):''))}
 function applyAr(){const mo={};document.querySelectorAll('#view .ar').forEach(r=>{const ok=(arT==='all'?r.dataset.k!=='prod':r.dataset.k===arT)&&(!arQ||qmatch(r.dataset.s,arQ));r.style.display=ok?'':'none';if(ok)mo[r.dataset.mo]=1});
   document.querySelectorAll('#view h3[data-mo],#view .panel[data-pmo]').forEach(h=>h.style.display=mo[h.dataset.mo||h.dataset.pmo]?'':'none');const e=document.getElementById('ar_empty');if(e)e.style.display=Object.keys(mo).length?'none':''}
 function vArchivio(){
@@ -529,6 +553,8 @@ document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closes
   if(g('#dx_open'))return dataForm();
   if(el=g('[data-art]')){arT=el.dataset.art;return render()}
   if(g('#ar_more')){arN+=300;return render()}
+  if(el=g('[data-fixddt]'))return fixForm(el.dataset.fixddt);
+  if(g('#fx_ok'))return fixSave();
   if(el=g('[data-cp]')){try{await navigator.clipboard.writeText(el.dataset.cp);toast('Percorso copiato: incollalo in Esplora file')}catch(e){prompt('Copia il percorso:',el.dataset.cp)}return}
   if(g('#dx_exp')){const t=$('#dx_t');t.value=JSON.stringify(exportData());t.focus();t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$('#dx_m').textContent='Copiato negli appunti.'},()=>{$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'})}catch(e){$('#dx_m').textContent='Testo selezionato: premi Copia (Ctrl+C).'}return}
   if(g('#dx_imp'))return doImport();
@@ -561,6 +587,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='cq'){cq=t.value;return applyCq()}
   if(t.id==='dq'){dq=t.value;return applyDq()}
   if(t.id==='arq'){arQ=t.value;return applyAr()}
+  if(t.id==='fx_q'||t.id==='fx_s')return fixPrev();
   if(t.id==='q'){const q=t.value.toLowerCase();document.querySelectorAll('#mt tbody tr,.mgz tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset&&t.dataset.oq){const v=Number(t.value);if(!(v>0)){toast('Quantità non valida');return render()}await put('orders/'+t.dataset.oq,{qty:v,ordQty:v});toast('Ordine aggiornato');return}
