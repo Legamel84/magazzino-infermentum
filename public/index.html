@@ -266,16 +266,16 @@ function vProduzione(){
     return `<tr><td class="sk">${esc(sku)}</td><td>${esc(m?m.name:'?')}</td><td>−${fQ(m,agg[sku])}</td><td>${unk?'<span class="mut">giacenza da inserire: non scaricato</span>':(after<0?`<b style="color:var(--red)">${fQ(m,after)}</b>`:fQ(m,after))}</td></tr>`}).join('');
   const recent=Object.entries(S.prod).map(([id,r])=>({id,...r})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
   return `<h2>Prodotti messi in vendita</h2><p class="sub">Registra qui i prodotti effettivamente prodotti e messi in vendita: l'app scarica dalla giacenza i materiali della distinta (senza margine). Il programma di produzione resta solo per le previsioni di ordine.</p>
-  <div class="panel glass"><div class="row"><label>Data<input id="pr_d" type="date" value="${PRF.d||ymd(new Date())}"></label><label>Prodotto<select id="pr_p">${fams.map(f=>`<optgroup label="${esc(f)}">${prods.filter(p=>(p.family||'Altro')===f).map(p=>`<option value="${esc(p.code)}"${p.code===pv?' selected':''}>${esc(p.code)} – ${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></label><label>Variante<select id="pr_t"></select></label><label>Pezzi<input id="pr_q" type="number" min="1" inputmode="numeric" value="${esc(PRF.q)}"></label><button class="btn" id="pr_add">Aggiungi alla lista</button></div></div>
-  ${DRAFT.length?`<div class="panel glass"><h4 style="margin:0 0 6px;color:var(--cy)">Da registrare</h4>${DRAFT.map((e,i)=>{const p=S.products[e.code];return `<div class="li"><div><b>${esc(e.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[e.variant]}</span>`:''}<br><span class="mut">${fD(parseD(e.date))} · ${fN(e.qty)} pz</span></div><button class="btn sm alt" data-prdel="${i}">✕</button></div>`}).join('')}
+  <div class="panel glass"><div class="row"><label>Data<input id="pr_d" type="date" value="${PRF.d||ymd(new Date())}"></label><label>Prodotto<select id="pr_p">${fams.map(f=>`<optgroup label="${esc(f)}">${prods.filter(p=>(p.family||'Altro')===f).map(p=>`<option value="${esc(p.code)}"${p.code===pv?' selected':''}>${esc(p.code)} – ${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></label><label>Variante<select id="pr_t"></select></label><label>Pezzi<input id="pr_q" type="number" min="1" inputmode="numeric" value="${esc(PRF.q)}"></label><label>Lotto di produzione<input id="pr_l" type="text" placeholder="es. 26-361-A" autocomplete="off" value="${esc(PRF.l||'')}"></label><button class="btn" id="pr_add">Aggiungi alla lista</button></div></div>
+  ${DRAFT.length?`<div class="panel glass"><h4 style="margin:0 0 6px;color:var(--cy)">Da registrare</h4>${DRAFT.map((e,i)=>{const p=S.products[e.code];return `<div class="li"><div><b>${esc(e.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[e.variant]}</span>`:''}<br><span class="mut">${fD(parseD(e.date))} · ${fN(e.qty)} pz${e.lot?' · lotto <b>'+esc(e.lot)+'</b>':''}</span></div><button class="btn sm alt" data-prdel="${i}">✕</button></div>`}).join('')}
   <div class="glass scroll" style="margin-top:10px"><table><thead><tr><th>SKU</th><th>Materiale</th><th>Scarico</th><th>Giacenza dopo</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="pr_go">Registra e scarica i materiali</button><button class="btn alt" id="pr_clr">Svuota lista</button></div></div>`:''}
   <h3 style="margin:18px 0 8px;color:var(--cy)">Ultime registrazioni</h3>
-  ${recent.length?`<div class="panel glass">${recent.map(r=>{const p=S.products[r.code];return `<div class="li"><div><b>${esc(r.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[r.variant]||''}</span>`:''}<br><span class="mut">${r.date?fD(parseD(r.date)):''} · ${fN(r.qty)} pz</span></div><button class="btn sm alt" data-prundo="${esc(r.id)}">${UNDO===r.id?'Conferma annullamento':'Annulla'}</button></div>`}).join('')}</div>`:'<div class="empty glass">Nessuna produzione registrata.</div>'}`}
+  ${recent.length?`<div class="panel glass">${recent.map(r=>{const p=S.products[r.code];return `<div class="li"><div><b>${esc(r.code)}</b> ${esc(p?p.name:'')}${p&&isVar(p)?` <span class="mut">· ${VL[r.variant]||''}</span>`:''}<br><span class="mut">${r.date?fD(parseD(r.date)):''} · ${fN(r.qty)} pz${r.lot?' · lotto <b>'+esc(r.lot)+'</b>':''}</span></div><button class="btn sm alt" data-prundo="${esc(r.id)}">${UNDO===r.id?'Conferma annullamento':'Annulla'}</button></div>`}).join('')}</div>`:'<div class="empty glass">Nessuna produzione registrata.</div>'}`}
 function prAdd(){const code=$('#pr_p').value,d=$('#pr_d').value,q=Math.round(Number($('#pr_q').value)),t=$('#pr_t').value;const p=S.products[code];
   if(!p||!d||!(q>0)){toast('Scegli prodotto, data e pezzi');return}
   if(isVar(p)&&!t){toast('Scegli la variante');return}
-  DRAFT.push({code,date:d,qty:q,variant:isVar(p)?t:'ita'});PRF.q='';render()}
+  DRAFT.push({code,date:d,qty:q,variant:isVar(p)?t:'ita',lot:($('#pr_l').value||'').trim()});PRF.q='';render()}
 async function prGo(){if(!DRAFT.length)return;const agg={},entries=[],unk=new Set();
   for(const e of DRAFT){const p=S.products[e.code];if(!p)continue;const lines=[];
     for(const c of consFor(p,e.variant,e.qty)){const m=S.materials[c.sku];if(!m)continue;if(m.stockUnknown){unk.add(c.sku);continue}
@@ -284,15 +284,16 @@ async function prGo(){if(!DRAFT.length)return;const agg={},entries=[],unk=new Se
   const ref='Produzione '+[...new Set(entries.map(e=>e.code))].join(', ');
   for(const sku of Object.keys(agg)){const m=S.materials[sku];
     if(!await put('materials/'+sku,{stock:r4((Number(m.stock)||0)-agg[sku])}))return;
-    await put('moves/'+uid(),{sku,qty:-r4(agg[sku]),type:'Produzione',ref,at:Date.now()},false)}
-  for(const e of entries)await put('prod/'+uid(),{date:e.date,code:e.code,variant:e.variant,qty:e.qty,lines:e.lines,at:Date.now()},false);
+    for(const e of entries){const q=e.lines.filter(l=>l.sku===sku).reduce((a,l)=>a+l.q,0);if(!q)continue;
+      await put('moves/'+uid(),{sku,qty:-r4(q),type:'Produzione',ref:'Produzione '+e.code,lot:e.lot||'',prodDate:e.date,at:Date.now()},false)}}
+  for(const e of entries)await put('prod/'+uid(),{date:e.date,code:e.code,variant:e.variant,qty:e.qty,lot:e.lot||'',lines:e.lines,at:Date.now()},false);
   DRAFT=[];toast(unk.size?`Registrato. Non scaricati (giacenza da inserire): ${[...unk].join(', ')}`:'Registrato: materiali scaricati');render()}
 async function prUndo(id){const r=S.prod[id];if(!r)return;
   if(UNDO!==id){UNDO=id;render();return}
   UNDO=null;const agg={};for(const l of(r.lines||[]))agg[l.sku]=(agg[l.sku]||0)+(Number(l.q)||0);
   for(const sku of Object.keys(agg)){const m=S.materials[sku];if(!m)continue;
     if(!await put('materials/'+sku,{stock:r4((Number(m.stock)||0)+agg[sku])}))return;
-    await put('moves/'+uid(),{sku,qty:r4(agg[sku]),type:'Annullo produzione',ref:'Produzione '+r.code,at:Date.now()},false)}
+    await put('moves/'+uid(),{sku,qty:r4(agg[sku]),type:'Annullo produzione',ref:'Produzione '+r.code,lot:r.lot||'',at:Date.now()},false)}
   await del('prod/'+id);toast('Registrazione annullata: materiali riaccreditati')}
 function dtxt(p){return (p.code+' '+p.name+' '+(p.family||'')+' '+(p.lines||[]).map(l=>{const m=S.materials[l.sku];return l.sku+' '+(m?m.name:'')}).join(' ')).toLowerCase()}
 function applyDq(){const fams={};document.querySelectorAll('#view .panel[data-s]').forEach(r=>{const ok=qmatch(r.dataset.s,dq);r.style.display=ok?'':'none';if(ok)fams[r.dataset.f]=1});document.querySelectorAll('#view h3[data-f]').forEach(h=>h.style.display=fams[h.dataset.f]?'':'none');const n=document.querySelectorAll('#view .panel[data-s]:not([style*="none"])').length;const e=document.getElementById('dq_empty');if(e)e.style.display=n?'none':''}
@@ -318,7 +319,7 @@ function arEvents(){const ev=[];const BAL=arBal();
   for(const v of Object.values(S.moves)){if(!v.at)continue;const m=S.materials[v.sku];const q=Number(v.qty)||0;
     if(v.type==='DDT')ev.push({t:Number(v.at),k:'ddt',qty:q,ref:v.ref||'',link:v.ddtLink||'',mid:v._id,bal:BAL[v._id],sku:v.sku,m,txt:`ricevuti <b>${fQ(m,q)}</b>${v.qtyOrig!=null?' <span class="mut">(corretto, era '+fQ(m,Number(v.qtyOrig))+')</span>':''}${v.ref?' · DDT <b>'+esc(v.ref)+'</b>':''}${v.ddtLink?(/^https?:/i.test(v.ddtLink)?' · <a href="'+esc(v.ddtLink)+'" target="_blank" rel="noopener">📎 apri DDT</a>':' · <button class="btn sm alt" data-cp="'+esc(v.ddtLink)+'">📎 copia percorso DDT</button>'):''}`,find:(v.ref||'')+' ddt'})
     else if(v.type==='Inventario')ev.push({t:Number(v.at),k:'inv',qty:q,bal:BAL[v._id],sku:v.sku,m,txt:`giacenza corretta di <b>${q>0?'+':''}${fQ(m,q)}</b>`,find:'inventario giacenza'})
-    else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',qty:q,ref:v.ref||'',bal:BAL[v._id],sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}`,find:(v.ref||'')+' produzione'})}
+    else if(v.type==='Produzione'||v.type==='Annullo produzione')ev.push({t:Number(v.at),k:'prod',qty:q,ref:v.ref||'',lot:v.lot||'',bal:BAL[v._id],sku:v.sku,m,txt:`${v.type==='Produzione'?'scaricati':'ripristinati'} <b>${fQ(m,Math.abs(q))}</b>${v.ref?' · '+esc(v.ref):''}${v.lot?' · lotto <b>'+esc(v.lot)+'</b>':''}`,find:(v.ref||'')+' produzione lotto '+(v.lot||'')})}
   return ev.sort((a,b)=>b.t-a.t)}
 const arDay=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const arS=e=>(e.sku+' '+(e.m?e.m.name:'')+' '+(e.m&&e.m.supplier||'')+' '+e.find+' '+AR_K[e.k][0]).toLowerCase();
@@ -353,14 +354,14 @@ async function fixSave(){const v=S.moves[fixMid];if(!v)return;const m=S.material
 
 const arPlain=e=>String(e.txt).replace(/<[^>]+>/g,'').replace(/📎[^·]*/g,'').replace(/\s+·\s*$/,'').replace(/\s+/g,' ').trim();
 function arCsv(){const rows=arFiltered();const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';const nf=n=>n==null?'':String(Math.round(n*10000)/10000).replace('.',',');
-  const head=['Data','Ora','Tipo','Codice','Materiale','Fornitore','Quantità','Unità','DDT / Rif.','Percorso DDT','Giacenza prima','Giacenza dopo','Dettaglio'];
-  const out=[head.map(q).join(';')].concat(rows.map(e=>{const d=new Date(e.t);return [d.toLocaleDateString('it-IT'),d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),AR_K[e.k][0],e.sku,e.m?e.m.name:'',e.m&&e.m.supplier||'',nf(e.qty),e.m?unitOf(e.m):'',e.ref||'',e.link||'',e.bal?nf(e.bal[0]):'',e.bal?nf(e.bal[1]):'',arPlain(e)].map(q).join(';')}));
+  const head=['Data','Ora','Tipo','Codice','Materiale','Fornitore','Quantità','Unità','DDT / Rif.','Percorso DDT','Lotto produzione','Giacenza prima','Giacenza dopo','Dettaglio'];
+  const out=[head.map(q).join(';')].concat(rows.map(e=>{const d=new Date(e.t);return [d.toLocaleDateString('it-IT'),d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),AR_K[e.k][0],e.sku,e.m?e.m.name:'',e.m&&e.m.supplier||'',nf(e.qty),e.m?unitOf(e.m):'',e.ref||'',e.link||'',e.lot||'',e.bal?nf(e.bal[0]):'',e.bal?nf(e.bal[1]):'',arPlain(e)].map(q).join(';')}));
   const blob=new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archivio-magazzino-'+arDay(Date.now())+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(rows.length+' movimenti esportati')}
 function arPrint(){const rows=arFiltered();if(!rows.length){toast('Nessun movimento da stampare');return}
   const T={all:'Ordini, arrivi e inventario',ord:'Ordini',ddt:'Arrivi (DDT)',inv:'Inventario',prod:'Produzione'}[arT];
   const f=[T,arD?new Date(arD+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'tutti i giorni',arQ?'ricerca: '+arQ:''].filter(Boolean).join(' · ');
   let host=$('#arp');if(!host){host=document.createElement('div');host.id='arp';document.body.appendChild(host)}
-  host.innerHTML=`<h1>Archivio magazzino</h1><div class="arps">${esc(f)} · ${rows.length} ${rows.length===1?'movimento':'movimenti'} · stampato il ${new Date().toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</div><table><thead><tr><th>Data</th><th>Tipo</th><th>Codice</th><th>Materiale / fornitore</th><th>Dettaglio</th><th>DDT</th><th>Giacenza</th></tr></thead><tbody>${rows.map(e=>{const d=new Date(e.t);return `<tr><td>${d.toLocaleDateString('it-IT')}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</td><td>${AR_K[e.k][0]}</td><td>${esc(e.sku)}</td><td>${esc(e.m?e.m.name:'')}${e.m&&e.m.supplier?'<br><i>'+esc(e.m.supplier)+'</i>':''}</td><td>${esc(arPlain(e))}</td><td>${esc(e.ref||'')}</td><td>${e.bal?fQ(e.m,e.bal[0])+' → '+fQ(e.m,e.bal[1]):''}</td></tr>`}).join('')}</tbody></table>`;
+  host.innerHTML=`<h1>Archivio magazzino</h1><div class="arps">${esc(f)} · ${rows.length} ${rows.length===1?'movimento':'movimenti'} · stampato il ${new Date().toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</div><table><thead><tr><th>Data</th><th>Tipo</th><th>Codice</th><th>Materiale / fornitore</th><th>Dettaglio</th><th>DDT / lotto</th><th>Giacenza</th></tr></thead><tbody>${rows.map(e=>{const d=new Date(e.t);return `<tr><td>${d.toLocaleDateString('it-IT')}<br>${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</td><td>${AR_K[e.k][0]}</td><td>${esc(e.sku)}</td><td>${esc(e.m?e.m.name:'')}${e.m&&e.m.supplier?'<br><i>'+esc(e.m.supplier)+'</i>':''}</td><td>${esc(arPlain(e))}</td><td>${esc(e.ref||'')}${e.lot?'<br>lotto '+esc(e.lot):''}</td><td>${e.bal?fQ(e.m,e.bal[0])+' → '+fQ(e.m,e.bal[1]):''}</td></tr>`}).join('')}</tbody></table>`;
   document.body.classList.add('printing-ar');const done=()=>{document.body.classList.remove('printing-ar');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>window.print(),80)}
 function applyAr(){const mo={};document.querySelectorAll('#view .ar').forEach(r=>{const ok=(arT==='all'?r.dataset.k!=='prod':r.dataset.k===arT)&&(!arD||r.dataset.dd===arD)&&(!arQ||qmatch(r.dataset.s,arQ));r.style.display=ok?'':'none';if(ok)mo[r.dataset.mo]=1});
   document.querySelectorAll('#view h3[data-mo],#view .panel[data-pmo]').forEach(h=>h.style.display=mo[h.dataset.mo||h.dataset.pmo]?'':'none');const e=document.getElementById('ar_empty');if(e)e.style.display=Object.keys(mo).length?'none':''}
@@ -628,6 +629,7 @@ document.addEventListener('click',async e=>{const t=e.target;const g=s=>t.closes
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='pr_q')PRF.q=t.value;
+  if(t.id==='pr_l')PRF.l=t.value;
   if(t.id==='n_qty'||t.id==='n_eta')nHint();
   if(t.id==='sc_in'){return}
   if(t.dataset&&t.dataset.lb){t.checked?LAB.sel.add(t.dataset.lb):LAB.sel.delete(t.dataset.lb);const c=$('#lb_cnt');if(c)c.textContent=LAB.sel.size+' selezionati';return}
