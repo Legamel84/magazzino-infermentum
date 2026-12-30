@@ -570,13 +570,21 @@ function palSec(m){const ps=palsOf(m);const live=ps.filter(p=>p.st!=='fin'),fin=
   ${live.length?`<div class="mut" style="margin-bottom:6px">Somma dei bancali: <b>${pq(m,tot)}</b> · giacenza a magazzino: <b>${m.stockUnknown?'—':pq(m,Number(m.stock)||0)}</b>${diff?' · <span class="warn">i due numeri non coincidono</span>':''}</div>`:''}
   ${live.map(p=>palRow(m,p)).join('')||'<div class="mut">Nessun bancale registrato</div>'}
   <div class="row" style="margin-top:8px"><label>Pezzi per bancale<input id="pl_q" type="number" min="0" step="any" inputmode="decimal"></label><label>N° bancali uguali<input id="pl_n" type="number" min="1" max="50" value="1" style="width:80px"></label><label>Posizione<input id="pl_loc" placeholder="facoltativa"></label><button class="btn" data-paladd="${esc(m.sku)}">+ Aggiungi bancali</button></div>
-  <div class="row"><label>Misura etichetta (mm)<select id="pl_size">${['100x60','70x40','50x30'].map(z=>`<option${z===LAB.size?' selected':''}>${z}</option>`).join('')}</select></label>${live.length?`<button class="btn alt" data-pprint="${live.map(p=>esc(p.id)).join(',')}">🖨 Stampa tutte le etichette (${live.length})</button>`:''}</div>
+  <div class="row"><label>Misura etichetta (mm)<select id="pl_size">${['100x150','100x60','70x40','50x30'].map(z=>`<option${z===LAB.psize?' selected':''}>${z}</option>`).join('')}</select></label>${live.length?`<button class="btn alt" data-pprint="${live.map(p=>esc(p.id)).join(',')}">🖨 Stampa tutte le etichette (${live.length})</button>`:''}</div>
   ${fin.length?`<details style="margin-top:6px"><summary class="mut">Esauriti (${fin.length})</summary>${fin.map(p=>palRow(m,p)).join('')}</details>`:''}</div>`}
 function palHtml(m,p,W,H){
   const qr=qrcode(0,'M');qr.addData(p.id);qr.make();const qs=qr.createSvgTag({cellSize:4,margin:0,scalable:true});
   const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(sv,p.id,{format:'CODE128',displayValue:false,margin:0,height:40,width:2});
   const w=sv.getAttribute('width'),h=sv.getAttribute('height');sv.setAttribute('viewBox','0 0 '+parseFloat(w)+' '+parseFloat(h));sv.setAttribute('preserveAspectRatio','none');sv.removeAttribute('width');sv.removeAttribute('height');sv.setAttribute('style','width:100%;height:100%');
   const dt=new Date(p.upd||p.at||Date.now()).toLocaleDateString('it-IT');
+  if(H>W*1.1){const Hb=W*0.9,px=4,nm=String(m.name||m.sku),pcs=unitOf(m)==='pz'?'PEZZI':String(unitOf(m)).toUpperCase();
+    const fs=Math.max(12,Math.min(Math.round(Hb*0.36),Math.round(((W-2*px)*0.72)/(Math.max(nm.length,4)*0.6)*2.835)));
+    const qt=String(fQ(m,p.qty)),qfs=Math.max(14,Math.min(Math.round(Hb*0.62),Math.round((W-2*px)/(Math.max(qt.length,2)*0.62)*2.835)));
+    const qq=Math.round(Math.min(W*0.55,H*0.34)),blk='background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact';
+    return `<div class="lb" style="width:${W}mm;height:${H}mm;padding:0;gap:0;justify-content:space-between"><div style="${blk};height:${Math.round(H*0.15)}mm;display:flex;align-items:center;justify-content:space-between;gap:3mm;padding:0 ${px}mm;box-sizing:border-box;flex:none"><span style="font-size:${fs}pt;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1">${esc(nm)}</span><span style="font-size:${Math.round(Hb*0.15)}pt;white-space:nowrap">${esc(m.sku)}</span></div>
+    <div style="text-align:center;padding:0 ${px}mm"><div style="font-weight:800;font-size:${qfs}pt;line-height:1;white-space:nowrap">${esc(qt)}</div><div style="font-weight:800;font-size:${Math.round(Hb*0.17)}pt;letter-spacing:.6mm;margin-top:1.5mm">${pcs} DISPONIBILI</div><div style="font-size:${Math.round(Hb*0.15)}pt;margin-top:1mm;white-space:nowrap">${p.loc?esc(p.loc)+' · ':''}aggiornato al ${dt}</div></div>
+    <div style="width:${qq}mm;height:${qq}mm;margin:0 auto;flex:none">${qs}</div>
+    <div style="padding:0 ${px}mm ${px}mm;flex:none"><div class="lbb" style="height:${Math.round(H*0.09)}mm">${sv.outerHTML}</div><div style="text-align:center;font-weight:800;font-size:${Math.round(Hb*0.24)}pt;letter-spacing:1mm;line-height:1.1;margin-top:1.5mm">${esc(p.id)}</div></div></div>`}
   const bh=Math.round(H*0.21*10)/10,q=Math.round(H*0.4),small=Math.max(6,Math.round(H*0.13)),px=2.5;
   const nm=String(m.name||m.sku),fs=Math.max(9,Math.min(Math.round(H*0.32),Math.round(((W-2*px)*0.7)/(Math.max(nm.length,4)*0.6)*2.835)));
   const qfs=Math.max(10,Math.min(Math.round(H*0.44),Math.round((W-2*px-q-4)/(Math.max(String(fQ(m,p.qty)).length,2)*0.62)*2.835)));
@@ -586,7 +594,7 @@ function palHtml(m,p,W,H){
   <div style="padding:0 ${px}mm ${px-0.5}mm;flex:none"><div class="lbb" style="height:${Math.round(H*0.14*10)/10}mm">${sv.outerHTML}</div><div style="text-align:center;font-weight:800;font-size:${Math.max(8,Math.round(H*0.17))}pt;letter-spacing:.6mm;line-height:1.1;margin-top:.5mm">${esc(p.id)}</div></div></div>`}
 async function palPrint(ids){const items=ids.map(palFind).filter(Boolean);if(!items.length){toast('Nessun bancale da stampare');return}
   try{await labLibs()}catch(e){toast('Le etichette funzionano solo dal sito Netlify (librerie non disponibili qui)');return}
-  const [W,H]=LAB.size.split('x').map(Number);
+  const [W,H]=LAB.psize.split('x').map(Number);
   let host=$('#lab');if(!host){host=document.createElement('div');host.id='lab';document.body.appendChild(host)}
   host.innerHTML=items.map(({m,p})=>palHtml(m,p,W,H)).join('');document.body.classList.add('printing');
   const done=()=>{document.body.classList.remove('printing');host.innerHTML='';window.removeEventListener('afterprint',done)};
@@ -595,11 +603,11 @@ function palForm(){const sh=$('#sheet');sh.className='sheet glass';openSku=null;
   const by={};for(const x of allPals())if(x.p.st!=='fin')(by[x.m.sku]=by[x.m.sku]||{m:x.m,l:[]}).l.push(x.p);
   const ks=Object.keys(by).sort();const n=ks.reduce((a,k)=>a+by[k].l.length,0);
   sh.innerHTML=`<button class="x" data-close>✕</button><h2>Bancali</h2><p class="sub">Tutti i bancali registrati. Per aggiungerne o modificarli apri il materiale (clic sul nome). Il QR dell'etichetta, letto con 📷 Scansiona, apre il materiale e il bancale.</p>
-  <div class="row"><label>Misura etichetta (mm)<select id="pl_size">${['100x60','70x40','50x30'].map(z=>`<option${z===LAB.size?' selected':''}>${z}</option>`).join('')}</select></label>${n?`<button class="btn" data-pprint="${ks.flatMap(k=>by[k].l.map(p=>esc(p.id))).join(',')}">🖨 Stampa tutte (${n})</button>`:''}</div>
+  <div class="row"><label>Misura etichetta (mm)<select id="pl_size">${['100x150','100x60','70x40','50x30'].map(z=>`<option${z===LAB.psize?' selected':''}>${z}</option>`).join('')}</select></label>${n?`<button class="btn" data-pprint="${ks.flatMap(k=>by[k].l.map(p=>esc(p.id))).join(',')}">🖨 Stampa tutte (${n})</button>`:''}</div>
   ${ks.map(k=>{const {m,l}=by[k];return `<div class="panel glass"><h3 style="margin:0 0 6px;cursor:pointer" data-sku="${esc(m.sku)}">${esc(m.sku)} <span class="mut" style="font-weight:400">${esc(m.name)}</span></h3>${l.map(p=>`<div class="li"><span><b>${esc(p.id)}</b> · ${pq(m,p.qty)}${p.loc?' · '+esc(p.loc):''} · <span style="${(palSt[p.st]||palSt.mag)[1]}">${(palSt[p.st]||palSt.mag)[0]}</span></span><button class="btn sm" data-pprint="${esc(p.id)}">🖨</button></div>`).join('')}</div>`}).join('')||'<div class="empty glass">Nessun bancale registrato. Apri un materiale e aggiungili dalla sezione "Bancali".</div>'}`;$('#modal').classList.add('open')}
 
 /* ---------- etichette QR / codice a barre ---------- */
-let labT;let LAB={cat:'all',sel:new Set(),size:'100x60',copies:1,q:''};
+let labT;let LAB={cat:'all',sel:new Set(),size:'100x60',psize:'100x150',copies:1,q:''};
 const loadJs=src=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('non caricato: '+src));document.head.appendChild(e)});
 async function labLibs(){if(!window.qrcode)await loadJs('vendor/qrcode.js');if(!window.JsBarcode)await loadJs('vendor/JsBarcode.all.min.js')}
 function labVisible(){const q=LAB.q.toLowerCase().split(/\s+/).filter(Boolean).map(stemW);return Object.values(S.materials).filter(m=>(LAB.cat==='all'||m.cat===LAB.cat)&&q.every(w=>(m.name+' '+m.sku).toLowerCase().includes(w))).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.sku.localeCompare(b.sku))}
@@ -702,7 +710,8 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset&&t.dataset.oq){const v=Number(t.value);if(!(v>0)){toast('Quantità non valida');return render()}await put('orders/'+t.dataset.oq,{qty:v,ordQty:v});toast('Ordine aggiornato');return}
   if(t.dataset&&t.dataset.oe){if(!t.value)return;await put('orders/'+t.dataset.oe,{eta:t.value});toast('Data di arrivo aggiornata');return}
   if(t.id==='lb_cat'){LAB.cat=t.value;return labForm()}
-  if(t.id==='lb_size'||t.id==='pl_size'){LAB.size=t.value;return}
+  if(t.id==='lb_size'){LAB.size=t.value;return}
+  if(t.id==='pl_size'){LAB.psize=t.value;return}
   if(t.dataset&&t.dataset.pq){const [sku,id]=t.dataset.pq.split('|');const v=Math.max(0,Number(t.value)||0);await palSet(sku,a=>{const p=a.find(x=>x.id===id);if(p){p.qty=v;p.upd=Date.now()}});toast('Pezzi del bancale aggiornati');return}
   if(t.dataset&&t.dataset.ploc){const [sku,id]=t.dataset.ploc.split('|');await palSet(sku,a=>{const p=a.find(x=>x.id===id);if(p)p.loc=t.value.trim()});return}
   if(t.id==='pf'&&t.files[0])onFile(t.files[0]);
